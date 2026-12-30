@@ -1,0 +1,184 @@
+#!/usr/bin/env python3
+"""Hazır temalar (Omni alıcı): python3 temalar.py <tema>
+ambient_omni.py ve tuslar.py ile aynı klasörde dursun."""
+import colorsys, math, os, subprocess, sys, tempfile, threading, time
+import ambient_omni as a
+from tuslar import ALL, paint
+
+# Falchion tuş numaraları (OpenRGB kaynağındaki US dizilimi)
+ESC, W, A, S, D, SPACE, ENTER = [k + 1 for k in (0x00, 0x11, 0x0A, 0x12, 0x1A, 0x34, 0x6A)]
+ARROWS = [k + 1 for k in (0x64, 0x6B, 0x6C, 0x74)]
+MODS = [k + 1 for k in [0x01, 0x02, 0x03, 0x04, 0x0C, 0x14, 0x4C, 0x54, 0x5C, 0x63, 0x68, 0x69]]
+
+
+def hsv(h, s=1, v=1):
+    return tuple(round(x * 255) for x in colorsys.hsv_to_rgb(h % 1, s, v))
+
+
+levels = [0.0] * 16  # her sütunun ses seviyesi (0-1)
+
+CAVA = """[general]
+bars = 16
+framerate = 25
+[input]
+method = pulse
+source = auto
+[output]
+method = raw
+raw_target = /dev/stdout
+data_format = ascii
+ascii_max_range = 100
+bar_delimiter = 59
+channels = mono
+"""
+
+
+def listen():
+    with tempfile.NamedTemporaryFile("w", suffix=".cava", delete=False) as f:
+        f.write(CAVA)
+    cava = subprocess.Popen(["cava", "-p", f.name], stdout=subprocess.PIPE, text=True)
+
+    def read():
+        for line in cava.stdout:
+            values = [int(v) / 100 for v in line.split(";") if v.strip()]
+            if len(values) == 16:
+                levels[:] = values
+
+    threading.Thread(target=read, daemon=True).start()
+
+
+SPEED = 0.5  # animasyon hızı: küçült = yavaşlar
+
+
+def theme(name, t):
+    if name == "oyun":
+        c = {k: (0, 0, 50) for k in ALL}
+        c.update({k: (255, 0, 0) for k in [W, A, S, D] + ARROWS})
+        c.update({ESC: (0, 255, 0), SPACE: (255, 120, 0)})
+    elif name == "cyber":
+        c = {k: (0, 220, 255) for k in ALL}
+        c.update({k: (255, 0, 160) for k in MODS + [ESC, ENTER, SPACE, W, A, S, D] + ARROWS})
+    elif name == "gokkusagi":  # kayan dalga
+        c = {k: hsv((k // 8) / 15 - t * 0.2) for k in ALL}
+    elif name == "ates":  # titreyen alevler (alt sıra kor, üst sıra uç)
+        c = {}
+        for k in ALL:
+            x, y = k // 8, k % 8
+            flicker = (math.sin(t * 9 + x * 2.1) + math.sin(t * 13.7 + x * 5.3) + math.sin(t * 5.1 - x * 1.3)) / 3
+            # eski renkler: altta kırmızı, üste doğru sarı
+            c[k] = hsv(0.13 - y * 0.03 + flicker * 0.02, 1, max(0.25, min(1, 0.8 + flicker * 0.5)))
+    elif name == "pacman":  # her turda bir alt sıraya geçer
+        step = int(t * 6)
+        x, row = step % 22, step // 22 % 5 + 1
+        c = {}
+        for k in ALL:
+            col, r = k // 8, k % 8
+            eaten = r < row or (r == row and col <= x)
+            c[k] = (0, 0, 40) if eaten else (90, 70, 50)
+            if r == row:
+                ghost = {x - 2: (255, 0, 0), x - 3: (255, 105, 180), x - 4: (0, 255, 255), x - 5: (255, 130, 0)}
+                c[k] = (255, 220, 0) if col == x else ghost.get(col, c[k])
+    elif name == "yilan":
+        path = [((r - 1) * 16 + (i if r % 2 else 15 - i), i * 8 + r) for r in range(1, 6) for i in range(16)]
+        head = int(t * 10) % len(path)
+        c = {k: (0, 0, 0) for k in ALL}
+        for n, k in path:
+            d = (head - n) % len(path)
+            if d < 10:
+                c[k] = (0, 255 - d * 22, 0)
+        c[path[(head * 7 + 23) % len(path) // 10 * 10][1]] = (255, 0, 0)
+    elif name == "ekolayzir":  # gerçek ses (cava)
+        c = {}
+        for k in ALL:
+            col, r = k // 8, k % 8
+            on = levels[col] * 5 > 5 - r + 0.2
+            c[k] = hsv(0.33 - (5 - r) * 0.08) if on else (0, 0, 0)
+    elif name == "simsek":
+        flash = math.sin(t * 7.3) + math.sin(t * 11.9) > 1.7
+        c = {k: (255, 255, 255) if flash and (k // 8 + int(t * 2) * 5) % 16 < 6 else (10, 0, 45) for k in ALL}
+    elif name == "kar":
+        c = {k: (255, 255, 255) if int(t * 5 + (k // 8) * 3.7) % 8 == k % 8 else (0, 10, 45) for k in ALL}
+    elif name == "buz":
+        c = {k: hsv(0.5 + (k // 8) * 0.01, min(1, 0.3 + (k % 8) * 0.17)) for k in ALL}
+    elif name == "gunbatimi":
+        c = {k: hsv(0.78 + (k // 8) * 0.025) for k in ALL}
+    elif name == "matrix":  # yukarıdan akan yeşil damlalar
+        c = {k: hsv(0.33, 1, max(0.04, 1 - ((t * 6 - k % 8 + (k // 8) * 3.7) % 9) / 4)) for k in ALL}
+    elif name == "nefes":
+        c = {k: hsv(t * 0.03, 1, 0.15 + 0.85 * (0.5 + 0.5 * math.sin(t * 2))) for k in ALL}
+    elif name in ("catppuccin", "dracula", "nord", "gruvbox"):
+        base, acc = {"catppuccin": ((150, 140, 255), (203, 100, 247)),
+                     "dracula": ((189, 147, 249), (255, 121, 198)),
+                     "nord": ((94, 129, 172), (136, 192, 208)),
+                     "gruvbox": ((215, 153, 33), (204, 36, 29))}[name]
+        c = {k: base for k in ALL}
+        c.update({k: acc for k in MODS + [ESC, ENTER, SPACE, W, A, S, D] + ARROWS})
+    elif name == "aurora":  # dalgalanan kuzey ışıkları
+        c = {k: hsv(0.5 + 0.22 * math.sin(k // 8 * 0.4 + t * 0.7), 1,
+                    0.55 + 0.45 * math.sin(k // 8 * 0.7 + k % 8 * 0.5 - t)) for k in ALL}
+    elif name == "okyanus":
+        c = {k: hsv(0.55 + 0.08 * math.sin(k // 8 * 0.5 + k % 8 + t * 1.5)) for k in ALL}
+    elif name == "lav":
+        c = {k: hsv(0.05 + 0.05 * math.sin(k // 8 * 0.9 + t), 1,
+                    0.6 + 0.4 * math.sin(k % 8 * 1.3 + k // 8 * 0.6 - t * 1.7)) for k in ALL}
+    elif name == "synthwave":  # sese göre: seviye yükseldikçe parlar, bas renkleri iter
+        bass = sum(levels[:3]) / 3
+        c = {}
+        for k in ALL:
+            col, r = k // 8, k % 8
+            power = max(0, min(1, levels[col] * 5 - (5 - r)))  # alttan yukarı dolar
+            c[k] = hsv(0.7 + 0.2 * math.sin(col * 0.35 - t) + bass * 0.12, 1 - 0.3 * bass, 0.15 + 0.85 * power)
+    elif name == "plazma":
+        c = {k: hsv((math.sin(k // 8 * 0.5 + t) + math.sin(k % 8 * 0.9 - t * 1.3)
+                     + math.sin((k // 8 + k % 8) * 0.4 + t * 0.7)) / 6 + t * 0.03) for k in ALL}
+    elif name == "tarayici":  # sağa sola gidip gelen kırmızı ışın
+        x = 7.5 + 7.5 * math.sin(t * 2.5)
+        c = {k: (int(255 * max(0, 1 - abs(k // 8 - x) / 3)), 0, 0) for k in ALL}
+    elif name == "dalga":  # ortadan yayılan halkalar
+        c = {k: hsv(0.62, 0.8, 0.1 + 0.9 * max(0, math.sin(math.hypot(k // 8 - 8, (k % 8 - 3) * 2) - t * 5)) ** 3)
+             for k in ALL}
+    elif name == "meteor":
+        c = {k: hsv(0.08 + (k % 8) * 0.12, 0.9, max(0, 1 - ((t * 12 - k // 8 - (k % 8) * 7) % 24) / 6))
+             for k in ALL}
+    elif name == "kalp":  # çift atışlı nabız
+        p = t % 1.2
+        v = max(0.08, 1 - abs(p - 0.1) * 8, 0.8 - abs(p - 0.4) * 8)
+        c = {k: hsv(0.97, 0.95, v) for k in ALL}
+    elif name == "tokyo":  # neon tabelalar: pembe, mor, turkuaz bantlar
+        pal = [(255, 0, 120), (130, 0, 255), (0, 230, 255)]
+        c = {k: pal[int(k // 8 / 3 + k % 8 / 2 - t * 1.5) % 3] for k in ALL}
+    elif name == "sakura":
+        c = {k: hsv(0.92 + 0.03 * math.sin(k), 0.45 + 0.4 * (0.5 + 0.5 * math.sin(t * 1.5 + k * 1.7)))
+             for k in ALL}
+    elif name == "galaksi":
+        c = {k: (255, 255, 255) if (k * 29 + int(t * 4) * 7) % 53 == 0
+             else hsv(0.72 + 0.1 * math.sin(k // 8 * 0.4 + t * 0.6), 1, 0.45) for k in ALL}
+    elif name == "toksik":  # fokurdayan asit yeşili
+        c = {k: hsv(0.25 + 0.06 * math.sin(k), 1, 0.15 + 0.85 * max(0, math.sin(t * 3 + k * 2.3)) ** 2)
+             for k in ALL}
+    elif name == "buzates":  # soldan buz, sağdan ateş, ortada çarpışma
+        mid = 8 + 2.5 * math.sin(t * 1.5)
+        c = {k: (0, 140, 255) if k // 8 < mid else (255, 60, 0) for k in ALL}
+    elif name == "yildiz":  # lacivertte parlayan yıldızlar
+        c = {k: (255, 255, 255) if (k * 37 + int(t * 3) * 11) % 41 == 0 else (0, 0, 40) for k in ALL}
+    elif name == "kapat":
+        c = {k: (0, 0, 0) for k in ALL}
+    return c
+
+
+THEMES = ("oyun", "gokkusagi", "ates", "buz", "cyber", "gunbatimi", "matrix", "nefes", "yildiz",
+          "aurora", "okyanus", "lav", "synthwave", "catppuccin", "dracula", "nord", "gruvbox", "plazma", "tarayici", "dalga", "meteor", "kalp", "tokyo", "sakura", "galaksi", "toksik", "buzates", "pacman", "yilan", "ekolayzir", "simsek", "kar", "kapat")
+name = sys.argv[1] if len(sys.argv) == 2 else ""
+if name not in THEMES:
+    sys.exit(__doc__)
+fd = os.open(a.discover(), os.O_RDWR | os.O_NONBLOCK)
+try:
+    if name in ("ekolayzir", "synthwave"):
+        listen()
+    while True:
+        paint(fd, theme(name, time.time() * SPEED))
+        time.sleep(0.02 if name in ("ekolayzir", "synthwave") else 0.08 if name in ("gokkusagi", "matrix", "nefes", "yildiz", "aurora", "okyanus", "lav", "synthwave", "plazma", "tarayici", "dalga", "meteor", "kalp", "tokyo", "sakura", "galaksi", "toksik", "buzates", "ates", "pacman", "yilan", "ekolayzir", "simsek", "kar") else 0.5)
+except KeyboardInterrupt:
+    pass
+finally:
+    os.close(fd)
