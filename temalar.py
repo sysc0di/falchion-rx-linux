@@ -50,6 +50,16 @@ def listen():
 SPEED = 0.5  # animasyon hızı: küçült = yavaşlar
 
 
+DIGITS = ("111101101101111", "010110010010111", "111001111100111", "111001111001111",
+          "101101111001001", "111100111001111", "111100111101111", "111001001001001",
+          "111101111101111", "111101111001111")
+PASTEL = 0.4  # 0 = canlı renkler, büyüt = daha pastel
+
+
+def pastel(colors):
+    return {k: tuple(round(x + (max(v) - x) * PASTEL) for x in v) for k, v in colors.items()}
+
+
 def theme(name, t):
     if name == "oyun":
         c = {k: (0, 0, 50) for k in ALL}
@@ -159,6 +169,16 @@ def theme(name, t):
     elif name == "buzates":  # soldan buz, sağdan ateş, ortada çarpışma
         mid = 8 + 2.5 * math.sin(t * 1.5)
         c = {k: (0, 140, 255) if k // 8 < mid else (255, 60, 0) for k in ALL}
+    elif name == "saat":  # SS:DD, 3x5 rakamlar
+        now = time.strftime("%H%M")
+        c = {k: (0, 0, 0) for k in ALL}
+        for digit, start, color in zip(now, (0, 4, 8, 12), [(255, 90, 160)] * 2 + [(80, 190, 255)] * 2):
+            bits = DIGITS[int(digit)]
+            for i in range(15):
+                if bits[i] == "1":
+                    c[(start + i % 3) * 8 + i // 3 + 1] = color
+        if int(time.time()) % 2:  # iki nokta saniyede bir yanıp söner
+            c[7 * 8 + 2] = c[7 * 8 + 4] = (255, 255, 255)
     elif name == "yildiz":  # lacivertte parlayan yıldızlar
         c = {k: (255, 255, 255) if (k * 37 + int(t * 3) * 11) % 41 == 0 else (0, 0, 40) for k in ALL}
     elif name == "kapat":
@@ -167,7 +187,7 @@ def theme(name, t):
 
 
 THEMES = ("oyun", "gokkusagi", "ates", "buz", "cyber", "gunbatimi", "matrix", "nefes", "yildiz",
-          "aurora", "okyanus", "lav", "synthwave", "catppuccin", "dracula", "nord", "gruvbox", "plazma", "tarayici", "dalga", "meteor", "kalp", "tokyo", "sakura", "galaksi", "toksik", "buzates", "pacman", "yilan", "ekolayzir", "simsek", "kar", "kapat")
+          "aurora", "okyanus", "lav", "synthwave", "catppuccin", "dracula", "nord", "gruvbox", "plazma", "tarayici", "dalga", "meteor", "kalp", "tokyo", "sakura", "galaksi", "toksik", "buzates", "pacman", "yilan", "ekolayzir", "simsek", "kar", "saat", "kapat")
 name = sys.argv[1] if len(sys.argv) == 2 else ""
 if name not in THEMES:
     sys.exit(__doc__)
@@ -176,7 +196,7 @@ try:
     if name in ("ekolayzir", "synthwave"):
         listen()
     while True:
-        paint(fd, theme(name, time.time() * SPEED))
+        paint(fd, pastel(theme(name, time.time() * SPEED)))
         time.sleep(0.02 if name in ("ekolayzir", "synthwave") else 0.08 if name in ("gokkusagi", "matrix", "nefes", "yildiz", "aurora", "okyanus", "lav", "synthwave", "plazma", "tarayici", "dalga", "meteor", "kalp", "tokyo", "sakura", "galaksi", "toksik", "buzates", "ates", "pacman", "yilan", "ekolayzir", "simsek", "kar") else 0.5)
 except KeyboardInterrupt:
     pass

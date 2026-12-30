@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # rofi klavye menüsü: diğer dosyalarla aynı klasörde dursun
 DIR="$(cd "$(dirname "$0")" && pwd)"
-ids=(ekran oyun pacman yilan ekolayzir ates simsek kar cyber gokkusagi matrix nefes buz gunbatimi yildiz aurora okyanus lav synthwave plazma tarayici dalga meteor kalp catppuccin dracula nord gruvbox tokyo sakura galaksi toksik buzates kapat)
-names=("  Ekran" "  Oyun" "󰮯  Pacman" "󱨊  Yılan" "  Ekolayzır" "  Ateş" "  Şimşek" "  Kar" "  Cyber" "  Gökkuşağı" "  Matrix" "  Nefes" "  Buz" "  Gün batımı" "  Yıldız" "  Aurora" "  Okyanus" "  Lav" "  Synthwave" "  Plazma" "  Tarayıcı" "  Dalga" "  Meteor" "  Kalp" "  Catppuccin" "  Dracula" "  Nord" "  Gruvbox" "  Neon Tokyo" "  Sakura" "  Galaksi" "  Toksik" "  Buz ve Ateş" "  Kapat")
+ids=(ekran oyun pacman yilan ekolayzir ates simsek kar cyber gokkusagi matrix nefes buz gunbatimi yildiz aurora okyanus lav synthwave plazma tarayici dalga meteor kalp catppuccin dracula nord gruvbox tokyo sakura galaksi toksik buzates saat kapat)
+names=("  Ekran" "  Oyun" "󰮯  Pacman" "󱨊  Yılan" "  Ekolayzır" "  Ateş" "  Şimşek" "  Kar" "  Cyber" "  Gökkuşağı" "  Matrix" "  Nefes" "  Buz" "  Gün batımı" "  Yıldız" "  Aurora" "  Okyanus" "  Lav" "  Synthwave" "  Plazma" "  Tarayıcı" "  Dalga" "  Meteor" "  Kalp" "  Catppuccin" "  Dracula" "  Nord" "  Gruvbox" "  Neon Tokyo" "  Sakura" "  Galaksi" "  Toksik" "  Buz ve Ateş" "  Saat" "  Kapat")
 
 if [ "$1" = son ]; then  # açılışta son seçimi geri getir
     sec=$(cat "$DIR/son" 2>/dev/null) || exit 0
