@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Hazır temalar (Omni alıcı): python3 temalar.py <tema>
 ambient_omni.py ve tuslar.py ile aynı klasörde dursun."""
-import colorsys, math, os, subprocess, sys, tempfile, threading, time
+import colorsys, math, os, random, subprocess, sys, tempfile, threading, time
+from pathlib import Path
 import ambient_omni as a
 from tuslar import ALL, paint
 
@@ -60,6 +61,16 @@ def pastel(colors):
     return {k: tuple(round(x + (max(v) - x) * PASTEL) for x in v) for k, v in colors.items()}
 
 
+BRIGHT = Path(__file__).resolve().parent / "parlaklik"
+
+
+def brightness():  # menüden seçilen değer, canlı okunur
+    try:
+        return max(5, min(100, int(BRIGHT.read_text()))) / 100
+    except (OSError, ValueError):
+        return 1.0
+
+
 def theme(name, t):
     if name == "oyun":
         c = {k: (0, 0, 50) for k in ALL}
@@ -103,9 +114,21 @@ def theme(name, t):
             col, r = k // 8, k % 8
             on = levels[col] * 5 > 5 - r + 0.2
             c[k] = hsv(0.33 - (5 - r) * 0.08) if on else (0, 0, 0)
-    elif name == "simsek":
-        flash = math.sin(t * 7.3) + math.sin(t * 11.9) > 1.7
-        c = {k: (255, 255, 255) if flash and (k // 8 + int(t * 2) * 5) % 16 < 6 else (10, 0, 45) for k in ALL}
+    elif name == "simsek":  # rastgele zikzak yıldırım, çift çakma ve sönme
+        real = t / SPEED
+        n, p = divmod(real, 1.8)
+        rnd = random.Random(int(n))
+        col, bolt = rnd.randrange(2, 13), {}
+        for r in range(1, 6):
+            bolt[col * 8 + r] = True
+            col += rnd.choice((-1, 1))
+            col = max(0, min(14, col))
+        v = 1 if p < 0.08 else 0.1 if p < 0.16 else max(0, 1 - (p - 0.16) * 2.5)
+        c = {}
+        for k in ALL:
+            sky = (4, 0, 22)
+            glow = 1 if k in bolt else 0.25 if p < 0.08 or 0.16 <= p < 0.22 else 0
+            c[k] = tuple(int(s0 + (w - s0) * glow * v) for s0, w in zip(sky, (230, 235, 255)))
     elif name == "kar":
         c = {k: (255, 255, 255) if int(t * 5 + (k // 8) * 3.7) % 8 == k % 8 else (0, 10, 45) for k in ALL}
     elif name == "buz":
@@ -179,6 +202,32 @@ def theme(name, t):
                     c[(start + i % 3) * 8 + i // 3 + 1] = color
         if int(time.time()) % 2:  # iki nokta saniyede bir yanıp söner
             c[7 * 8 + 2] = c[7 * 8 + 4] = (255, 255, 255)
+    elif name == "yagmur":
+        c = {}
+        for k in ALL:
+            col, r = k // 8, k % 8
+            d = (t * 9 + col * 5.3 - r) % (7 + col % 3)
+            c[k] = (int(60 * max(0, 1 - d / 2)), int(160 * max(0, 1 - d / 3)), int(25 + 230 * max(0, 1 - d / 3)))
+    elif name == "havaifisek":
+        n, p = divmod(t * 1.4, 1.5)
+        rnd = random.Random(int(n))
+        cx, cy, color = rnd.randrange(2, 13), rnd.randrange(2, 5), hsv(rnd.random())
+        c = {}
+        for k in ALL:
+            dist = math.hypot(k // 8 - cx, (k % 8 - cy) * 1.5)
+            v = max(0, 1 - abs(dist - p * 6)) * max(0, 1 - p / 1.5)
+            c[k] = tuple(int(x * v) for x in color)
+    elif name == "lavlambasi":  # yavaşça süzülen iki baloncuk
+        a1, a2 = 7 + 6 * math.sin(t * 0.8), 7 + 6 * math.sin(t * 0.55 + 2)
+        c = {}
+        for k in ALL:
+            x, y = k // 8, k % 8 * 1.6
+            b1 = max(0, 1 - math.hypot(x - a1, y - 4.8 - 3 * math.sin(t)) / 5)
+            b2 = max(0, 1 - math.hypot(x - a2, y - 4.8 + 3 * math.sin(t * 1.3)) / 5)
+            c[k] = (int(60 + 195 * b1), int(100 * b2), int(80 + 150 * b2))
+    elif name == "mum":  # sıcak, hafif titreyen mum ışığı
+        c = {k: hsv(0.07, 0.95, 0.55 + 0.12 * math.sin(t * 11 + k) * math.sin(t * 7.3)
+                    + 0.15 * (k % 8) / 5) for k in ALL}
     elif name == "yildiz":  # lacivertte parlayan yıldızlar
         c = {k: (255, 255, 255) if (k * 37 + int(t * 3) * 11) % 41 == 0 else (0, 0, 40) for k in ALL}
     elif name == "kapat":
@@ -187,7 +236,7 @@ def theme(name, t):
 
 
 THEMES = ("oyun", "gokkusagi", "ates", "buz", "cyber", "gunbatimi", "matrix", "nefes", "yildiz",
-          "aurora", "okyanus", "lav", "synthwave", "catppuccin", "dracula", "nord", "gruvbox", "plazma", "tarayici", "dalga", "meteor", "kalp", "tokyo", "sakura", "galaksi", "toksik", "buzates", "pacman", "yilan", "ekolayzir", "simsek", "kar", "saat", "kapat")
+          "aurora", "okyanus", "lav", "synthwave", "catppuccin", "dracula", "nord", "gruvbox", "plazma", "tarayici", "dalga", "meteor", "kalp", "tokyo", "sakura", "galaksi", "toksik", "buzates", "pacman", "yilan", "ekolayzir", "simsek", "kar", "saat", "yagmur", "havaifisek", "lavlambasi", "mum", "kapat")
 name = sys.argv[1] if len(sys.argv) == 2 else ""
 if name not in THEMES:
     sys.exit(__doc__)
@@ -196,8 +245,10 @@ try:
     if name in ("ekolayzir", "synthwave"):
         listen()
     while True:
-        paint(fd, pastel(theme(name, time.time() * SPEED)))
-        time.sleep(0.02 if name in ("ekolayzir", "synthwave") else 0.08 if name in ("gokkusagi", "matrix", "nefes", "yildiz", "aurora", "okyanus", "lav", "synthwave", "plazma", "tarayici", "dalga", "meteor", "kalp", "tokyo", "sakura", "galaksi", "toksik", "buzates", "ates", "pacman", "yilan", "ekolayzir", "simsek", "kar") else 0.5)
+        level = 1.0 if name in ("ekolayzir", "synthwave", "kapat") else brightness()
+        colors = pastel(theme(name, time.time() * SPEED))
+        paint(fd, {k: tuple(int(x * level) for x in v) for k, v in colors.items()})
+        time.sleep(0.02 if name in ("ekolayzir", "synthwave") else 0.08 if name in ("gokkusagi", "matrix", "nefes", "yildiz", "aurora", "okyanus", "lav", "synthwave", "plazma", "tarayici", "dalga", "meteor", "kalp", "tokyo", "sakura", "galaksi", "toksik", "buzates", "ates", "yagmur", "havaifisek", "lavlambasi", "mum", "pacman", "yilan", "ekolayzir", "simsek", "kar") else 0.5)
 except KeyboardInterrupt:
     pass
 finally:
