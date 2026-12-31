@@ -64,6 +64,9 @@ def pastel(colors):
 BRIGHT = Path(__file__).resolve().parent / "parlaklik"
 
 
+SLEEPING = BRIGHT.with_name("uykuda")
+
+
 def brightness():  # menüden seçilen değer, canlı okunur
     try:
         return max(5, min(100, int(BRIGHT.read_text()))) / 100
@@ -73,7 +76,7 @@ def brightness():  # menüden seçilen değer, canlı okunur
 
 def theme(name, t):
     if name == "oyun":
-        c = {k: (0, 0, 50) for k in ALL}
+        c = {k: (0, 0, 0) for k in ALL}
         c.update({k: (255, 0, 0) for k in [W, A, S, D] + ARROWS})
         c.update({ESC: (0, 255, 0), SPACE: (255, 120, 0)})
     elif name == "cyber":
@@ -95,7 +98,7 @@ def theme(name, t):
         for k in ALL:
             col, r = k // 8, k % 8
             eaten = r < row or (r == row and col <= x)
-            c[k] = (0, 0, 40) if eaten else (90, 70, 50)
+            c[k] = (0, 0, 0) if eaten else (90, 70, 50)
             if r == row:
                 ghost = {x - 2: (255, 0, 0), x - 3: (255, 105, 180), x - 4: (0, 255, 255), x - 5: (255, 130, 0)}
                 c[k] = (255, 220, 0) if col == x else ghost.get(col, c[k])
@@ -126,11 +129,11 @@ def theme(name, t):
         v = 1 if p < 0.08 else 0.1 if p < 0.16 else max(0, 1 - (p - 0.16) * 2.5)
         c = {}
         for k in ALL:
-            sky = (4, 0, 22)
+            sky = (0, 0, 0)
             glow = 1 if k in bolt else 0.25 if p < 0.08 or 0.16 <= p < 0.22 else 0
             c[k] = tuple(int(s0 + (w - s0) * glow * v) for s0, w in zip(sky, (230, 235, 255)))
     elif name == "kar":
-        c = {k: (255, 255, 255) if int(t * 5 + (k // 8) * 3.7) % 8 == k % 8 else (0, 10, 45) for k in ALL}
+        c = {k: (255, 255, 255) if int(t * 5 + (k // 8) * 3.7) % 8 == k % 8 else (0, 0, 0) for k in ALL}
     elif name == "buz":
         c = {k: hsv(0.5 + (k // 8) * 0.01, min(1, 0.3 + (k % 8) * 0.17)) for k in ALL}
     elif name == "gunbatimi":
@@ -168,7 +171,7 @@ def theme(name, t):
         x = 7.5 + 7.5 * math.sin(t * 2.5)
         c = {k: (int(255 * max(0, 1 - abs(k // 8 - x) / 3)), 0, 0) for k in ALL}
     elif name == "dalga":  # ortadan yayılan halkalar
-        c = {k: hsv(0.62, 0.8, 0.1 + 0.9 * max(0, math.sin(math.hypot(k // 8 - 8, (k % 8 - 3) * 2) - t * 5)) ** 3)
+        c = {k: hsv(0.62, 0.8, max(0, math.sin(math.hypot(k // 8 - 8, (k % 8 - 3) * 2) - t * 5)) ** 3)
              for k in ALL}
     elif name == "meteor":
         c = {k: hsv(0.08 + (k % 8) * 0.12, 0.9, max(0, 1 - ((t * 12 - k // 8 - (k % 8) * 7) % 24) / 6))
@@ -207,7 +210,7 @@ def theme(name, t):
         for k in ALL:
             col, r = k // 8, k % 8
             d = (t * 9 + col * 5.3 - r) % (7 + col % 3)
-            c[k] = (int(60 * max(0, 1 - d / 2)), int(160 * max(0, 1 - d / 3)), int(25 + 230 * max(0, 1 - d / 3)))
+            c[k] = (int(60 * max(0, 1 - d / 2)), int(160 * max(0, 1 - d / 3)), int(255 * max(0, 1 - d / 3)))
     elif name == "havaifisek":
         n, p = divmod(t * 1.4, 1.5)
         rnd = random.Random(int(n))
@@ -228,15 +231,54 @@ def theme(name, t):
     elif name == "mum":  # sıcak, hafif titreyen mum ışığı
         c = {k: hsv(0.07, 0.95, 0.55 + 0.12 * math.sin(t * 11 + k) * math.sin(t * 7.3)
                     + 0.15 * (k % 8) / 5) for k in ALL}
+    elif name == "neondalga":
+        c = {}
+        for k in ALL:
+            x, y = k // 8, k % 8
+            d = abs(y - 3 - 2 * math.sin(x * 0.5 - t * 3))
+            c[k] = hsv(0.5 + 0.35 * x / 14, 1, max(0.08, 1 - d * 0.6))
+    elif name == "baloncuk":  # yukarı süzülen baloncuklar
+        c = {}
+        for k in ALL:
+            x, y = k // 8, k % 8
+            d = (t * (2 + x % 3) + x * 4.7 + y) % 9
+            c[k] = (150, 240, 255) if d < 1 else (0, 40 + 20 * y, 150)
+    elif name == "seftali":
+        c = {k: hsv(0.02 + 0.06 * (0.5 + 0.5 * math.sin(k // 8 * 0.35 + k % 8 * 0.3 - t)), 0.75) for k in ALL}
+    elif name == "nane":
+        c = {k: hsv(0.38 + 0.07 * math.sin(k // 8 * 0.6 + t * 0.8), 0.8,
+                    0.65 + 0.35 * math.sin(k % 8 + k // 8 * 0.4 - t)) for k in ALL}
+    elif name == "baykus":  # lacivert gece, altın parıltılar
+        c = {k: (255, 180, 30) if (k * 31 + int(t * 2.5) * 13) % 29 == 0 else (0, 0, 0) for k in ALL}
+    elif name == "tropik":
+        pal = [(0, 220, 90), (255, 200, 0), (255, 50, 30), (0, 120, 255)]
+        c = {k: pal[int((k // 8 + k % 8) / 3 - t * 1.5) % 4] for k in ALL}
+    elif name == "askim":  # ortada atan kırmızı kalp
+        heart = (".#.#.", "#####", "#####", ".###.", "..#..")
+        v = 0.7 + 0.3 * math.sin(t * 6)
+        c = {}
+        for k in ALL:
+            x, y = k // 8 - 5, k % 8 - 1
+            on = 0 <= x < 5 and 0 <= y < 5 and heart[y][x] == "#"
+            c[k] = (int(255 * v), 0, int(40 * v)) if on else (0, 0, 0)
+    elif name == "amber":  # gece temaları: mavi kanal sıfır
+        c = {k: (255, 110, 0) for k in ALL}
+    elif name == "kizil":
+        c = {k: (int(160 + 40 * math.sin(t * 0.6)), 0, 0) for k in ALL}
+    elif name == "somine":
+        c = {k: (200, int(max(0, (k % 8 - 1) * 14 + 18 * math.sin(t * 3 + k))), 0) for k in ALL}
+    elif name == "odak":  # loş turuncu zemin, WASD ve oklar belirgin
+        c = {k: (90, 30, 0) for k in ALL}
+        c.update({k: (255, 140, 0) for k in [W, A, S, D, ESC] + ARROWS})
     elif name == "yildiz":  # lacivertte parlayan yıldızlar
-        c = {k: (255, 255, 255) if (k * 37 + int(t * 3) * 11) % 41 == 0 else (0, 0, 40) for k in ALL}
+        c = {k: (255, 255, 255) if (k * 37 + int(t * 3) * 11) % 41 == 0 else (0, 0, 0) for k in ALL}
     elif name == "kapat":
         c = {k: (0, 0, 0) for k in ALL}
     return c
 
 
 THEMES = ("oyun", "gokkusagi", "ates", "buz", "cyber", "gunbatimi", "matrix", "nefes", "yildiz",
-          "aurora", "okyanus", "lav", "synthwave", "catppuccin", "dracula", "nord", "gruvbox", "plazma", "tarayici", "dalga", "meteor", "kalp", "tokyo", "sakura", "galaksi", "toksik", "buzates", "pacman", "yilan", "ekolayzir", "simsek", "kar", "saat", "yagmur", "havaifisek", "lavlambasi", "mum", "kapat")
+          "aurora", "okyanus", "lav", "synthwave", "catppuccin", "dracula", "nord", "gruvbox", "plazma", "tarayici", "dalga", "meteor", "kalp", "tokyo", "sakura", "galaksi", "toksik", "buzates", "pacman", "yilan", "ekolayzir", "simsek", "kar", "saat", "yagmur", "havaifisek", "lavlambasi", "mum", "neondalga", "baloncuk", "seftali", "nane", "baykus", "tropik", "askim", "amber", "kizil", "somine", "odak", "kapat")
 name = sys.argv[1] if len(sys.argv) == 2 else ""
 if name not in THEMES:
     sys.exit(__doc__)
@@ -246,9 +288,13 @@ try:
         listen()
     while True:
         level = 1.0 if name in ("ekolayzir", "synthwave", "kapat") else brightness()
-        colors = pastel(theme(name, time.time() * SPEED))
+        colors = theme(name, time.time() * SPEED)
+        if name not in ("amber", "kizil", "somine", "odak"):  # pastel mavi ekler
+            colors = pastel(colors)
+        if SLEEPING.exists():
+            level = 0
         paint(fd, {k: tuple(int(x * level) for x in v) for k, v in colors.items()})
-        time.sleep(0.02 if name in ("ekolayzir", "synthwave") else 0.08 if name in ("gokkusagi", "matrix", "nefes", "yildiz", "aurora", "okyanus", "lav", "synthwave", "plazma", "tarayici", "dalga", "meteor", "kalp", "tokyo", "sakura", "galaksi", "toksik", "buzates", "ates", "yagmur", "havaifisek", "lavlambasi", "mum", "pacman", "yilan", "ekolayzir", "simsek", "kar") else 0.5)
+        time.sleep(0.02 if name in ("ekolayzir", "synthwave") else 0.08 if name in ("gokkusagi", "matrix", "nefes", "yildiz", "aurora", "okyanus", "lav", "synthwave", "plazma", "tarayici", "dalga", "meteor", "kalp", "tokyo", "sakura", "galaksi", "toksik", "buzates", "ates", "yagmur", "havaifisek", "lavlambasi", "mum", "neondalga", "baloncuk", "seftali", "nane", "baykus", "tropik", "askim", "pacman", "yilan", "ekolayzir", "simsek", "kar") else 0.5)
 except KeyboardInterrupt:
     pass
 finally:

@@ -1,28 +1,13 @@
-/* Noctalia tarzı, Catppuccin Mocha + Lavender */
-* {
-    background-color: transparent;
-    text-color: #cdd6f4;
-    font: "Inter, Noto Sans, Symbols Nerd Font 11";
-}
-window {
-    width: 720px;
-    background-color: #1e1e2eb3;  /* yarı saydam: blur buradan görünür */
-    border: 1px;
-    border-color: #b4befe66;
-    border-radius: 24px;
-}
-mainbox { padding: 18px; spacing: 14px; children: [ inputbar, listview ]; }
-inputbar {
-    background-color: #31324499;
-    border-radius: 16px;
-    padding: 12px 18px;
-    spacing: 12px;
-    children: [ prompt, entry ];
-}
-prompt { text-color: #b4befe; }
-entry { placeholder: "Tema ara..."; placeholder-color: #7f849c; }
-listview { columns: 3; lines: 10; spacing: 8px; flow: horizontal; scrollbar: false; }
-element { padding: 8px 16px; border-radius: 14px; }
-element normal.normal, element alternate.normal { background-color: #31324466; text-color: #cdd6f4; }
-element selected.normal { background-color: #b4befe; text-color: #1e1e2e; }
-element-text { vertical-align: 0.5; text-color: inherit; }
+/* Catppuccin Mocha + Lavender, cam görünümü */
+* { background-color: transparent; text-color: #cdd6f4; font: "Inter, Noto Sans, Symbols Nerd Font 11"; }
+window { width: 920px; background-color: #181825b8; border: 1px; border-color: #b4befe55; border-radius: 28px; }
+mainbox { padding: 22px; spacing: 18px; children: [ inputbar, listview ]; }
+inputbar { background-color: #31324480; border-radius: 100%; padding: 13px 22px; spacing: 14px; children: [ prompt, entry ]; }
+prompt { text-color: #b4befe; font: "Inter Bold 12"; }
+entry { placeholder: "Ara..."; placeholder-color: #6c7086; }
+listview { columns: 4; lines: 9; spacing: 10px; flow: horizontal; scrollbar: true; fixed-height: false; }
+scrollbar { handle-width: 4px; handle-color: #b4befe80; border-radius: 4px; }
+element { orientation: horizontal; padding: 10px 16px; border-radius: 20px; border: 1px; border-color: #cdd6f410; }
+element normal.normal, element alternate.normal { background-color: #31324459; text-color: #cdd6f4; }
+element selected.normal { background-color: #b4befe; text-color: #11111b; }
+element-text { horizontal-align: 0; vertical-align: 0.5; text-color: inherit; }

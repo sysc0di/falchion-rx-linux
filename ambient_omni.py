@@ -67,6 +67,10 @@ def main():
             for led, rgb in grid(sys.argv[1:]).items():
                 old = current.get(led, rgb)
                 current[led] = [o + (n - o) * SMOOTH for o, n in zip(old, rgb)]
+            if Path(__file__).resolve().with_name("uykuda").exists():
+                send(fd, {led: (0, 0, 0) for led in current})
+                time.sleep(0.5)
+                continue
             send(fd, current)
             time.sleep(0.005)
     except KeyboardInterrupt:
