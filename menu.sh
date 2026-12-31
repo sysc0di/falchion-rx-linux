@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # rofi klavye menüsü: diğer dosyalarla aynı klasörde dursun
 DIR="$(cd "$(dirname "$0")" && pwd)"
-ids=(ekran parlaklik uyku kapat amber kizil somine odak oyun pacman yilan ekolayzir ates simsek kar cyber gokkusagi matrix nefes buz gunbatimi yildiz aurora okyanus lav synthwave plazma tarayici dalga meteor kalp catppuccin dracula nord gruvbox tokyo sakura galaksi toksik buzates saat yagmur havaifisek lavlambasi mum neondalga baloncuk seftali nane baykus tropik askim spektrum sesates bas seshalka)
-icons=("" "" "" "" "" "" "" "" "" "󰮯" "󱨊" "" "" "" "" "" "" "" "" "" "" "" "" "" "" "" "" "" "" "" "" "" "" "" "" "" "" "" "" "" "" "" "" "" "" "" "" "" "" "" "" "")
-names=("Ekran" "Parlaklık" "Uyku" "Kapat" "Amber" "Kızıl Gece" "Şömine" "Gece Odak" "Oyun" "Pacman" "Yılan" "Ekolayzır" "Ateş" "Şimşek" "Kar" "Cyber" "Gökkuşağı" "Matrix" "Nefes" "Buz" "Gün batımı" "Yıldız" "Aurora" "Okyanus" "Lav" "Synthwave" "Plazma" "Tarayıcı" "Dalga" "Meteor" "Kalp" "Catppuccin" "Dracula" "Nord" "Gruvbox" "Neon Tokyo" "Sakura" "Galaksi" "Toksik" "Buz ve Ateş" "Saat" "Yağmur" "Havai fişek" "Lav lambası" "Mum" "Neon Dalga" "Baloncuk" "Şeftali" "Nane" "Gece Baykuşu" "Tropik" "Aşkım")
+ids=(ekran parlaklik uyku kapat amber kizil somine odak oyun pacman yilan ekolayzir ates simsek kar cyber gokkusagi matrix nefes buz gunbatimi yildiz aurora okyanus lav synthwave plazma tarayici dalga meteor kalp catppuccin dracula nord gruvbox tokyo sakura galaksi toksik buzates saat yagmur havaifisek lavlambasi mum neondalga baloncuk seftali nane baykus tropik askim spektrum sesates bas seshalka barses barsarki ozel)
+icons=("" "" "" "" "" "" "" "" "" "󰮯" "󱨊" "" "" "" "" "" "" "" "" "" "" "" "" "" "" "" "" "" "" "" "" "" "" "" "" "" "" "" "" "" "" "" "" "" "" "" "" "" "" "" "" "" "✎")
+names=("Ekran" "Parlaklık" "Uyku" "Kapat" "Amber" "Kızıl Gece" "Şömine" "Gece Odak" "Oyun" "Pacman" "Yılan" "Ekolayzır" "Ateş" "Şimşek" "Kar" "Cyber" "Gökkuşağı" "Matrix" "Nefes" "Buz" "Gün batımı" "Yıldız" "Aurora" "Okyanus" "Lav" "Synthwave" "Plazma" "Tarayıcı" "Dalga" "Meteor" "Kalp" "Catppuccin" "Dracula" "Nord" "Gruvbox" "Neon Tokyo" "Sakura" "Galaksi" "Toksik" "Buz ve Ateş" "Saat" "Yağmur" "Havai fişek" "Lav lambası" "Mum" "Neon Dalga" "Baloncuk" "Şeftali" "Nane" "Gece Baykuşu" "Tropik" "Aşkım" "Özel")
 
 menu() { rofi -dmenu -i -theme "$DIR/menu.rasi" "$@"; }
 
@@ -26,6 +26,11 @@ run() {
     fi
 }
 
+case $1 in  # panel bu girişleri kullanır
+    tema) echo "$2" > "$DIR/son"; run "$2"; exit 0 ;;
+    panel) setsid -f python3 "$DIR/panel.py" >/dev/null 2>&1; exit 0 ;;
+esac
+
 if [ "$1" = son ]; then  # açılışta son seçimler
     idle "$(cat "$DIR/uyku" 2>/dev/null || echo 0)"
     sec=$(cat "$DIR/son" 2>/dev/null) && run "$sec"
@@ -35,16 +40,18 @@ fi
 declare -A ad
 for n in "${!ids[@]}"; do ad[${ids[n]}]="${icons[n]}   ${names[n]}"; done
 ad[spektrum]="≋   Spektrum"; ad[sesates]="♨   Ses Ateşi"; ad[bas]="◉   Bas Patlaması"; ad[seshalka]="◎   Ses Halkası"
+ad[barses]="▬   Bar: Ses"; ad[barsarki]="▶   Bar: Şarkı İlerlemesi"
+ad[ozel]="✎   Özel"
 ad[iz]="✦   İz"; ad[halka]="◎   Halka"; ad[isi]="▲   Isı Haritası"; ad[lazer]="═   Lazer"; ad[arti]="✚   Artı"
 ad[konfeti]="✸   Konfeti"; ad[ters]="◐   Ters"; ad[hiz]="»   Hız Göstergesi"
 ad[sira]="⋯   Sıralı İz"; ad[boya]="■   Boyama"; ad[yol]="↝   Işık Yolu"
 
-cats=("✦   Tepkili" "☾   Gece" "♫   Ses ve Ekran" "»   Hareketli" "❖   Sakin ve Paletler" "☀   Parlaklık" "⏾   Uyku" "⏻   Kapat")
+cats=("✦   Tepkili" "☾   Gece" "♫   Ses ve Ekran" "»   Hareketli" "❖   Sakin ve Paletler" "☀   Parlaklık" "⏾   Uyku" "⏻   Kapat" "⚙   Ayar Paneli")
 grup=("iz halka isi lazer arti konfeti ters hiz sira boya yol"
       "amber kizil somine odak mum"
-      "ekran ekolayzir synthwave spektrum sesates bas seshalka"
+      "ekran ekolayzir synthwave spektrum sesates bas seshalka barses barsarki"
       "pacman yilan ates simsek yagmur kar havaifisek gokkusagi matrix aurora okyanus lav plazma tarayici dalga meteor kalp nefes galaksi toksik buzates tokyo neondalga baloncuk tropik askim yildiz saat baykus lavlambasi"
-      "oyun cyber buz gunbatimi sakura seftali nane catppuccin dracula nord gruvbox")
+      "oyun cyber buz gunbatimi sakura seftali nane catppuccin dracula nord gruvbox ozel")
 
 while true; do
     c=$(printf '%s\n' "${cats[@]}" | menu -format i -p "Falchion RX") || exit 0
@@ -52,6 +59,7 @@ while true; do
         5) sec=parlaklik; break ;;
         6) sec=uyku; break ;;
         7) sec=kapat; break ;;
+        8) exec "$DIR/menu.sh" panel ;;
     esac
     list=(${grup[c]})
     i=$(for x in "${list[@]}"; do echo "${ad[$x]}"; done | menu -format i -p "${cats[c]}") || continue  # Esc: geri

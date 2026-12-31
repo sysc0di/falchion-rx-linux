@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Hazır temalar (Omni alıcı): python3 temalar.py <tema>
 ambient_omni.py ve tuslar.py ile aynı klasörde dursun."""
-import atexit, colorsys, math, os, random, subprocess, sys, tempfile, threading, time
+import atexit, colorsys, json, math, os, random, subprocess, sys, tempfile, threading, time
 from pathlib import Path
 import ambient_omni as a
+import ayar
 from tuslar import ALL, paint
 
 # Falchion tuş numaraları (OpenRGB kaynağındaki US dizilimi)
@@ -73,6 +74,18 @@ def brightness():  # menüden seçilen değer, canlı okunur
         return max(5, min(100, int(BRIGHT.read_text()))) / 100
     except (OSError, ValueError):
         return 1.0
+
+
+song = [0, 0]  # son sorgu zamanı, ilerleme (0-1)
+
+
+def progress():
+    try:
+        out = subprocess.run(["playerctl", "metadata", "--format", "{{position}} {{mpris:length}}"],
+                             capture_output=True, text=True, timeout=1).stdout.split()
+        return min(1, int(out[0]) / int(out[1]))
+    except (OSError, ValueError, IndexError, ZeroDivisionError, subprocess.TimeoutExpired):
+        return 0
 
 
 def theme(name, t):
@@ -291,6 +304,24 @@ def theme(name, t):
         for k in ALL:
             d = math.hypot(k // 8 - 7, (k % 8 - 3) * 2)
             c[k] = hsv(0.55 + d / 25) if d < size else (0, 0, 0)
+    elif name in ("barses", "barsarki"):  # sadece üst sıra
+        if name == "barses":
+            n = min(15, sum(levels) / 16 * 30)
+        else:
+            if time.time() - song[0] > 1:
+                song[:] = [time.time(), progress()]
+            n = song[1] * 15
+        c = {k: (0, 0, 0) for k in ALL}
+        for col in range(15):
+            part = max(0, min(1, n - col))
+            color = hsv(0.33 - col / 14 * 0.33) if name == "barses" else (180, 140, 255)
+            c[col * 8 + 1] = tuple(int(x * part) for x in color)
+    elif name == "ozel":  # panelde boyanan tuşlar
+        try:
+            saved = json.loads((BRIGHT.parent / "ozel.json").read_text())
+        except (OSError, ValueError):
+            saved = {}
+        c = {k: tuple(bytes.fromhex(saved.get(str(k), "000000"))) for k in ALL}
     elif name == "yildiz":  # lacivertte parlayan yıldızlar
         c = {k: (255, 255, 255) if (k * 37 + int(t * 3) * 11) % 41 == 0 else (0, 0, 0) for k in ALL}
     elif name == "kapat":
@@ -299,21 +330,26 @@ def theme(name, t):
 
 
 THEMES = ("oyun", "gokkusagi", "ates", "buz", "cyber", "gunbatimi", "matrix", "nefes", "yildiz",
-          "aurora", "okyanus", "lav", "synthwave", "catppuccin", "dracula", "nord", "gruvbox", "plazma", "tarayici", "dalga", "meteor", "kalp", "tokyo", "sakura", "galaksi", "toksik", "buzates", "pacman", "yilan", "ekolayzir", "simsek", "kar", "saat", "yagmur", "havaifisek", "lavlambasi", "mum", "neondalga", "baloncuk", "seftali", "nane", "baykus", "tropik", "askim", "amber", "kizil", "somine", "odak", "spektrum", "sesates", "bas", "seshalka", "kapat")
+          "aurora", "okyanus", "lav", "synthwave", "catppuccin", "dracula", "nord", "gruvbox", "plazma", "tarayici", "dalga", "meteor", "kalp", "tokyo", "sakura", "galaksi", "toksik", "buzates", "pacman", "yilan", "ekolayzir", "simsek", "kar", "saat", "yagmur", "havaifisek", "lavlambasi", "mum", "neondalga", "baloncuk", "seftali", "nane", "baykus", "tropik", "askim", "amber", "kizil", "somine", "odak", "spektrum", "sesates", "bas", "seshalka", "barses", "barsarki", "ozel", "kapat")
 name = sys.argv[1] if len(sys.argv) == 2 else ""
 if name not in THEMES:
     sys.exit(__doc__)
 fd = os.open(a.discover(), os.O_RDWR | os.O_NONBLOCK)
+clock, last = time.time() * SPEED, time.time()
 try:
-    if name in ("ekolayzir", "synthwave", "spektrum", "sesates", "bas", "seshalka"):
+    if name in ("ekolayzir", "synthwave", "spektrum", "sesates", "bas", "seshalka", "barses"):
         listen()
     while True:
         level = brightness()
-        colors = theme(name, time.time() * SPEED)
-        if name not in ("amber", "kizil", "somine", "odak", "mum"):  # pastel mavi ekler
+        now = time.time()
+        clock += (now - last) * SPEED * ayar.oku()["hiz"]
+        last = now
+        colors = theme(name, clock)
+        if name not in ("amber", "kizil", "somine", "odak", "mum", "ozel"):  # pastel mavi ekler
             colors = pastel(colors)
         if SLEEPING.exists():
             level = 0
+        colors = ayar.uygula(colors)
         try:
             paint(fd, {k: tuple(int(x * level) for x in v) for k, v in colors.items()})
         except OSError:  # alıcı çıkarıldıysa geri gelmesini bekle
@@ -323,7 +359,7 @@ try:
                 fd = os.open(a.discover(), os.O_RDWR | os.O_NONBLOCK)
             except (OSError, SystemExit):
                 pass
-        time.sleep(0.02 if name in ("ekolayzir", "synthwave", "spektrum", "sesates", "bas", "seshalka") else 0.08 if name in ("gokkusagi", "matrix", "nefes", "yildiz", "aurora", "okyanus", "lav", "synthwave", "plazma", "tarayici", "dalga", "meteor", "kalp", "tokyo", "sakura", "galaksi", "toksik", "buzates", "ates", "yagmur", "havaifisek", "lavlambasi", "mum", "neondalga", "baloncuk", "seftali", "nane", "baykus", "tropik", "askim", "pacman", "yilan", "ekolayzir", "simsek", "kar") else 0.5)
+        time.sleep(0.02 if name in ("ekolayzir", "synthwave", "spektrum", "sesates", "bas", "seshalka", "barses") else 0.08 if name in ("gokkusagi", "matrix", "nefes", "yildiz", "aurora", "okyanus", "lav", "synthwave", "plazma", "tarayici", "dalga", "meteor", "kalp", "tokyo", "sakura", "galaksi", "toksik", "buzates", "ates", "yagmur", "havaifisek", "lavlambasi", "mum", "neondalga", "baloncuk", "seftali", "nane", "baykus", "tropik", "askim", "pacman", "yilan", "ekolayzir", "simsek", "kar") else 0.5)
 except KeyboardInterrupt:
     pass
 finally:

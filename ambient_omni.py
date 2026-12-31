@@ -3,6 +3,7 @@
 Tek monitör seçmek için: python3 ambient_omni.py -o DP-1"""
 import colorsys, os, re, subprocess, sys, time
 from pathlib import Path
+import ayar
 
 COLS = 16              # LED sütunu sayısı (diğer script'ler de kullanıyor)
 W, H = 15, 5           # klavyedeki görünen ızgara
@@ -77,7 +78,7 @@ def main():
                     level = 1
                 if (here / "uykuda").exists():
                     level = 0
-                send(fd, {led: [c * level for c in v] for led, v in current.items()})
+                send(fd, {led: [c * level for c in v] for led, v in ayar.uygula(current).items()})
                 time.sleep(0.005)
             except (OSError, subprocess.CalledProcessError):  # ekran kilidi, dongle vb.
                 time.sleep(2)

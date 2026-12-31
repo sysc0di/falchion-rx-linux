@@ -5,6 +5,7 @@ from pathlib import Path
 import evdev
 from evdev import ecodes as e
 import ambient_omni as a
+import ayar
 from tuslar import ALL, paint
 
 ROWS = ["ESC 1 2 3 4 5 6 7 8 9 0 MINUS EQUAL BACKSPACE INSERT",
@@ -105,7 +106,7 @@ try:
             level = 1
         if (DIR / "uykuda").exists():
             level = 0
-        paint(fd, {k: tuple(int(x * level) for x in v) for k, v in colors.items()})
+        paint(fd, {k: tuple(int(x * level) for x in v) for k, v in ayar.uygula(colors).items()})
 except KeyboardInterrupt:
     pass
 finally:
