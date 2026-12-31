@@ -17,6 +17,7 @@ def hsv(h, s=1, v=1):
     return tuple(round(x * 255) for x in colorsys.hsv_to_rgb(h % 1, s, v))
 
 
+smooth = [0.0] * 16
 levels = [0.0] * 16  # her sütunun ses seviyesi (0-1)
 
 CAVA = """[general]
@@ -322,6 +323,24 @@ def theme(name, t):
         except (OSError, ValueError):
             saved = {}
         c = {k: tuple(bytes.fromhex(saved.get(str(k), "000000"))) for k in ALL}
+    elif name == "gorsel":  # paneldeki görselleştirici ayarları
+        a = ayar.oku()
+        n = int(a["ortalama"])
+        for i in range(16):
+            part = levels[max(0, i - n + 1):i + n]
+            smooth[i] = max(min(1, sum(part) / len(part) * a["genlik"]), smooth[i] * a["sonum"])
+        c = {}
+        for k in ALL:
+            col, r = k // 8, k % 8
+            if a["stil"] == "cubuk":
+                power = 1 if smooth[col] * 5 > 5 - r + 0.2 else 0
+            elif a["stil"] == "bar":
+                power = 1 if max(smooth[:3]) * 15 > col else 0
+            else:  # tek renk: bas gücü
+                power = max(smooth[:3])
+            fg = ayar.palet(a["on"], col / 14, a)
+            bg = ayar.palet(a["arka"], col / 14, a)
+            c[k] = tuple(int(f * power + b * a["arka_isik"] * (1 - power)) for f, b in zip(fg, bg))
     elif name == "yildiz":  # lacivertte parlayan yıldızlar
         c = {k: (255, 255, 255) if (k * 37 + int(t * 3) * 11) % 41 == 0 else (0, 0, 0) for k in ALL}
     elif name == "kapat":
@@ -330,14 +349,14 @@ def theme(name, t):
 
 
 THEMES = ("oyun", "gokkusagi", "ates", "buz", "cyber", "gunbatimi", "matrix", "nefes", "yildiz",
-          "aurora", "okyanus", "lav", "synthwave", "catppuccin", "dracula", "nord", "gruvbox", "plazma", "tarayici", "dalga", "meteor", "kalp", "tokyo", "sakura", "galaksi", "toksik", "buzates", "pacman", "yilan", "ekolayzir", "simsek", "kar", "saat", "yagmur", "havaifisek", "lavlambasi", "mum", "neondalga", "baloncuk", "seftali", "nane", "baykus", "tropik", "askim", "amber", "kizil", "somine", "odak", "spektrum", "sesates", "bas", "seshalka", "barses", "barsarki", "ozel", "kapat")
+          "aurora", "okyanus", "lav", "synthwave", "catppuccin", "dracula", "nord", "gruvbox", "plazma", "tarayici", "dalga", "meteor", "kalp", "tokyo", "sakura", "galaksi", "toksik", "buzates", "pacman", "yilan", "ekolayzir", "simsek", "kar", "saat", "yagmur", "havaifisek", "lavlambasi", "mum", "neondalga", "baloncuk", "seftali", "nane", "baykus", "tropik", "askim", "amber", "kizil", "somine", "odak", "spektrum", "sesates", "bas", "seshalka", "barses", "barsarki", "ozel", "gorsel", "kapat")
 name = sys.argv[1] if len(sys.argv) == 2 else ""
 if name not in THEMES:
     sys.exit(__doc__)
 fd = os.open(a.discover(), os.O_RDWR | os.O_NONBLOCK)
 clock, last = time.time() * SPEED, time.time()
 try:
-    if name in ("ekolayzir", "synthwave", "spektrum", "sesates", "bas", "seshalka", "barses"):
+    if name in ("ekolayzir", "synthwave", "spektrum", "sesates", "bas", "seshalka", "barses", "gorsel"):
         listen()
     while True:
         level = brightness()
@@ -345,7 +364,7 @@ try:
         clock += (now - last) * SPEED * ayar.oku()["hiz"]
         last = now
         colors = theme(name, clock)
-        if name not in ("amber", "kizil", "somine", "odak", "mum", "ozel"):  # pastel mavi ekler
+        if name not in ("amber", "kizil", "somine", "odak", "mum", "ozel", "gorsel"):  # pastel mavi ekler
             colors = pastel(colors)
         if SLEEPING.exists():
             level = 0
@@ -359,7 +378,7 @@ try:
                 fd = os.open(a.discover(), os.O_RDWR | os.O_NONBLOCK)
             except (OSError, SystemExit):
                 pass
-        time.sleep(0.02 if name in ("ekolayzir", "synthwave", "spektrum", "sesates", "bas", "seshalka", "barses") else 0.08 if name in ("gokkusagi", "matrix", "nefes", "yildiz", "aurora", "okyanus", "lav", "synthwave", "plazma", "tarayici", "dalga", "meteor", "kalp", "tokyo", "sakura", "galaksi", "toksik", "buzates", "ates", "yagmur", "havaifisek", "lavlambasi", "mum", "neondalga", "baloncuk", "seftali", "nane", "baykus", "tropik", "askim", "pacman", "yilan", "ekolayzir", "simsek", "kar") else 0.5)
+        time.sleep(0.02 if name in ("ekolayzir", "synthwave", "spektrum", "sesates", "bas", "seshalka", "barses", "gorsel") else 0.08 if name in ("gokkusagi", "matrix", "nefes", "yildiz", "aurora", "okyanus", "lav", "synthwave", "plazma", "tarayici", "dalga", "meteor", "kalp", "tokyo", "sakura", "galaksi", "toksik", "buzates", "ates", "yagmur", "havaifisek", "lavlambasi", "mum", "neondalga", "baloncuk", "seftali", "nane", "baykus", "tropik", "askim", "pacman", "yilan", "ekolayzir", "simsek", "kar") else 0.5)
 except KeyboardInterrupt:
     pass
 finally:

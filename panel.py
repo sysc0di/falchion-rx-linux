@@ -152,6 +152,61 @@ page.pack_start(tools, False, False, 0)
 page.pack_start(grid, False, False, 0)
 stack.add_titled(page, "ozel", "Özel")
 
+# --- İnce ayar sekmesi ---
+ince = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, margin_top=8)
+v = ayar.oku()
+RENK = [("siyah", "Siyah"), ("beyaz", "Beyaz"), ("kirmizi", "Kırmızı"), ("yesil", "Yeşil"), ("mavi", "Mavi"),
+        ("mor", "Mor"), ("gokkusagi", "Gökkuşağı"), ("tek", "Renk 1"), ("gecis", "Renk 1 → 2")]
+
+
+def yaz(key, value):
+    ayar.FILE.write_text(json.dumps({**ayar.oku(), key: value}))
+
+
+def satir(title, widget):
+    row = Gtk.Box(spacing=12)
+    label = Gtk.Label(label=title, xalign=0)
+    label.set_size_request(170, -1)
+    row.pack_start(label, False, False, 0)
+    row.pack_start(widget, True, True, 0)
+    ince.pack_start(row, False, False, 0)
+
+
+def secim(title, key, options):
+    combo = Gtk.ComboBoxText()
+    for ident, text in options:
+        combo.append(ident, text)
+    combo.set_active_id(v[key])
+    combo.connect("changed", lambda w: yaz(key, w.get_active_id()))
+    satir(title, combo)
+
+
+secim("Tema renk modu", "mod", [("tema", "Temanın kendi rengi"), ("tek", "Renk 1"), ("gecis", "Renk 1 → 2"),
+                                ("gokkusagi", "Gökkuşağı")])
+for title, key in [("Renk 1", "renk1"), ("Renk 2", "renk2")]:
+    btn = Gtk.ColorButton()
+    rgba = Gdk.RGBA()
+    rgba.parse("#" + v[key])
+    btn.set_rgba(rgba)
+    btn.connect("color-set", lambda w, k=key: yaz(k, "".join(
+        f"{int(x * 255):02x}" for x in (w.get_rgba().red, w.get_rgba().green, w.get_rgba().blue))))
+    satir(title, btn)
+flip = Gtk.Switch(active=v["ters"], halign=Gtk.Align.START)
+flip.connect("notify::active", lambda w, _: yaz("ters", w.get_active()))
+satir("Yönü ters çevir", flip)
+secim("Görselleştirici stili", "stil", [("cubuk", "Spektrum çubukları"), ("bar", "Bas çubuğu"), ("tek", "Tek renk")])
+secim("Ön plan", "on", RENK)
+secim("Arka plan", "arka", RENK)
+for title, key, lo, hi, step in [("Arka plan parlaklığı", "arka_isik", 0, 1, 0.05), ("Ses hassasiyeti", "genlik", 0.2, 4, 0.1),
+                                 ("Sönme (yumuşaklık)", "sonum", 0, 0.95, 0.05), ("Ortalama", "ortalama", 1, 5, 1)]:
+    kaydirici(ince, title, lo, hi, step, v[key], lambda val, k=key: yaz(k, round(val, 2)))
+go = Gtk.Button(label="Görselleştiriciyi başlat")
+go.connect("clicked", lambda _: run("tema", "gorsel"))
+ince.pack_start(go, False, False, 4)
+scroller = Gtk.ScrolledWindow()
+scroller.add(ince)
+stack.add_titled(scroller, "ince", "İnce Ayar")
+
 box.pack_start(tabs, False, False, 0)
 box.pack_start(stack, True, True, 0)
 
