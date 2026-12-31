@@ -48,8 +48,8 @@ def grid(args):
 
 def send(fd, colors):
     leds = [(led, *(round(c) for c in rgb)) for led, rgb in colors.items()]
-    for i in range(0, len(leds), 15):
-        batch = leds[i:i + 15]
+    for i in range(0, len(leds), 14):
+        batch = leds[i:i + 14]
         payload = bytes([0xC0, 0x81, len(batch), 0]) + bytes(x for led in batch for x in led)
         os.write(fd, b"\x02" + payload.ljust(63, b"\0"))
         time.sleep(0.002)

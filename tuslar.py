@@ -15,8 +15,8 @@ ALL = [c * 8 + r for c in range(a.COLS) for r in range(6)]
 
 def paint(fd, colors):
     leds = [(led, *colors.get(led, (0, 0, 0))) for led in ALL]
-    for i in range(0, len(leds), 15):
-        batch = leds[i:i + 15]
+    for i in range(0, len(leds), 14):
+        batch = leds[i:i + 14]
         payload = bytes([0xC0, 0x81, len(batch), 0]) + bytes(x for l in batch for x in l)
         os.write(fd, b"\x02" + payload.ljust(63, b"\0"))
         time.sleep(0.003)
