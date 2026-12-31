@@ -61,22 +61,33 @@ def send(fd, colors):
 
 def main():
     fd = os.open(discover(), os.O_RDWR | os.O_NONBLOCK)
+    here = Path(__file__).resolve().parent
     current = {}
     try:
         while True:
-            for led, rgb in grid(sys.argv[1:]).items():
-                old = current.get(led, rgb)
-                current[led] = [o + (n - o) * SMOOTH for o, n in zip(old, rgb)]
-            if Path(__file__).resolve().with_name("uykuda").exists():
-                send(fd, {led: (0, 0, 0) for led in current})
-                time.sleep(0.5)
-                continue
-            send(fd, current)
-            time.sleep(0.005)
+            try:
+                for led, rgb in grid(sys.argv[1:]).items():
+                    old = current.get(led, rgb)
+                    # büyük değişimde anında geç, küçük titremeyi yumuşat
+                    k = 1.0 if max(abs(n - o) for o, n in zip(old, rgb)) > 60 else 0.35
+                    current[led] = [o + (n - o) * k for o, n in zip(old, rgb)]
+                try:
+                    level = int((here / "parlaklik").read_text()) / 100
+                except (OSError, ValueError):
+                    level = 1
+                if (here / "uykuda").exists():
+                    level = 0
+                send(fd, {led: [c * level for c in v] for led, v in current.items()})
+                time.sleep(0.005)
+            except (OSError, subprocess.CalledProcessError):  # ekran kilidi, dongle vb.
+                time.sleep(2)
+                try:
+                    os.close(fd)
+                    fd = os.open(discover(), os.O_RDWR | os.O_NONBLOCK)
+                except (OSError, SystemExit):
+                    pass
     except KeyboardInterrupt:
         pass
-    finally:
-        os.close(fd)
 
 
 if __name__ == "__main__":

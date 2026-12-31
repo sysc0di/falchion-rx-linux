@@ -1,13 +1,12 @@
-/* Catppuccin Mocha + Lavender, cam görünümü */
-* { background-color: transparent; text-color: #cdd6f4; font: "Inter, Noto Sans, Symbols Nerd Font 11"; }
-window { width: 920px; background-color: #181825b8; border: 1px; border-color: #b4befe55; border-radius: 28px; }
-mainbox { padding: 22px; spacing: 18px; children: [ inputbar, listview ]; }
-inputbar { background-color: #31324480; border-radius: 100%; padding: 13px 22px; spacing: 14px; children: [ prompt, entry ]; }
+/* Sade "spotlight" görünümü, Catppuccin Mocha + Lavender */
+* { background-color: transparent; text-color: #cdd6f4; font: "Inter, Noto Sans, Symbols Nerd Font 12"; }
+window { width: 560px; background-color: #11111bcc; border: 1px; border-color: #b4befe40; border-radius: 22px; }
+mainbox { children: [ inputbar, listview ]; }
+inputbar { padding: 20px 24px; spacing: 14px; border: 0 0 1px 0; border-color: #cdd6f418; children: [ prompt, entry ]; }
 prompt { text-color: #b4befe; font: "Inter Bold 12"; }
 entry { placeholder: "Ara..."; placeholder-color: #6c7086; }
-listview { columns: 4; lines: 9; spacing: 10px; flow: horizontal; scrollbar: true; fixed-height: false; }
-scrollbar { handle-width: 4px; handle-color: #b4befe80; border-radius: 4px; }
-element { orientation: horizontal; padding: 10px 16px; border-radius: 20px; border: 1px; border-color: #cdd6f410; }
-element normal.normal, element alternate.normal { background-color: #31324459; text-color: #cdd6f4; }
-element selected.normal { background-color: #b4befe; text-color: #11111b; }
-element-text { horizontal-align: 0; vertical-align: 0.5; text-color: inherit; }
+listview { columns: 1; lines: 8; spacing: 4px; padding: 12px; scrollbar: false; fixed-height: false; }
+element { padding: 11px 16px; border-radius: 12px; border: 0 0 0 3px; border-color: transparent; }
+element normal.normal, element alternate.normal { background-color: transparent; text-color: #bac2de; }
+element selected.normal { background-color: #b4befe26; border-color: #b4befe; text-color: #ffffff; }
+element-text { vertical-align: 0.5; text-color: inherit; }

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # rofi klavye menüsü: diğer dosyalarla aynı klasörde dursun
 DIR="$(cd "$(dirname "$0")" && pwd)"
-ids=(ekran parlaklik uyku kapat amber kizil somine odak oyun pacman yilan ekolayzir ates simsek kar cyber gokkusagi matrix nefes buz gunbatimi yildiz aurora okyanus lav synthwave plazma tarayici dalga meteor kalp catppuccin dracula nord gruvbox tokyo sakura galaksi toksik buzates saat yagmur havaifisek lavlambasi mum neondalga baloncuk seftali nane baykus tropik askim)
+ids=(ekran parlaklik uyku kapat amber kizil somine odak oyun pacman yilan ekolayzir ates simsek kar cyber gokkusagi matrix nefes buz gunbatimi yildiz aurora okyanus lav synthwave plazma tarayici dalga meteor kalp catppuccin dracula nord gruvbox tokyo sakura galaksi toksik buzates saat yagmur havaifisek lavlambasi mum neondalga baloncuk seftali nane baykus tropik askim spektrum sesates bas seshalka)
 icons=("" "" "" "" "" "" "" "" "" "󰮯" "󱨊" "" "" "" "" "" "" "" "" "" "" "" "" "" "" "" "" "" "" "" "" "" "" "" "" "" "" "" "" "" "" "" "" "" "" "" "" "" "" "" "" "")
 names=("Ekran" "Parlaklık" "Uyku" "Kapat" "Amber" "Kızıl Gece" "Şömine" "Gece Odak" "Oyun" "Pacman" "Yılan" "Ekolayzır" "Ateş" "Şimşek" "Kar" "Cyber" "Gökkuşağı" "Matrix" "Nefes" "Buz" "Gün batımı" "Yıldız" "Aurora" "Okyanus" "Lav" "Synthwave" "Plazma" "Tarayıcı" "Dalga" "Meteor" "Kalp" "Catppuccin" "Dracula" "Nord" "Gruvbox" "Neon Tokyo" "Sakura" "Galaksi" "Toksik" "Buz ve Ateş" "Saat" "Yağmur" "Havai fişek" "Lav lambası" "Mum" "Neon Dalga" "Baloncuk" "Şeftali" "Nane" "Gece Baykuşu" "Tropik" "Aşkım")
 
@@ -19,7 +19,7 @@ run() {
     sleep 0.2
     if [ "$1" = ekran ]; then
         setsid -f python3 "$DIR/ambient_omni.py" >/dev/null 2>&1
-    elif [[ "$1" == @(iz|halka|isi) ]]; then
+    elif [[ "$1" == @(iz|halka|isi|lazer|arti|konfeti|ters|hiz|sira|boya|yol) ]]; then
         setsid -f python3 "$DIR/tepki.py" "$1" >/dev/null 2>&1
     else
         setsid -f python3 "$DIR/temalar.py" "$1" >/dev/null 2>&1
@@ -34,12 +34,15 @@ fi
 
 declare -A ad
 for n in "${!ids[@]}"; do ad[${ids[n]}]="${icons[n]}   ${names[n]}"; done
-ad[iz]="✦   İz"; ad[halka]="◎   Halka"; ad[isi]="▲   Isı Haritası"
+ad[spektrum]="≋   Spektrum"; ad[sesates]="♨   Ses Ateşi"; ad[bas]="◉   Bas Patlaması"; ad[seshalka]="◎   Ses Halkası"
+ad[iz]="✦   İz"; ad[halka]="◎   Halka"; ad[isi]="▲   Isı Haritası"; ad[lazer]="═   Lazer"; ad[arti]="✚   Artı"
+ad[konfeti]="✸   Konfeti"; ad[ters]="◐   Ters"; ad[hiz]="»   Hız Göstergesi"
+ad[sira]="⋯   Sıralı İz"; ad[boya]="■   Boyama"; ad[yol]="↝   Işık Yolu"
 
-cats=("Tepkili" "Gece" "Sese ve ekrana bağlı" "Hareketli" "Sakin ve paletler" "Parlaklık" "Uyku" "Kapat")
-grup=("iz halka isi"
+cats=("✦   Tepkili" "☾   Gece" "♫   Ses ve Ekran" "»   Hareketli" "❖   Sakin ve Paletler" "☀   Parlaklık" "⏾   Uyku" "⏻   Kapat")
+grup=("iz halka isi lazer arti konfeti ters hiz sira boya yol"
       "amber kizil somine odak mum"
-      "ekran ekolayzir synthwave"
+      "ekran ekolayzir synthwave spektrum sesates bas seshalka"
       "pacman yilan ates simsek yagmur kar havaifisek gokkusagi matrix aurora okyanus lav plazma tarayici dalga meteor kalp nefes galaksi toksik buzates tokyo neondalga baloncuk tropik askim yildiz saat baykus lavlambasi"
       "oyun cyber buz gunbatimi sakura seftali nane catppuccin dracula nord gruvbox")
 

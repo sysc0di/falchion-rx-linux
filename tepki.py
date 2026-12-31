@@ -26,6 +26,7 @@ if not devs:
     sys.exit("Klavye girişi okunamıyor: input udev kuralını kontrol et")
 
 fd = os.open(a.discover(), os.O_RDWR | os.O_NONBLOCK)
+seq, count = [], 0  # son basılan tuşlar (sırayla)
 hits, heat = [], {}  # sadece bellekte, hiçbir yere yazılmaz
 
 
@@ -40,6 +41,8 @@ try:
                 if ev.type == e.EV_KEY and ev.value == 1 and ev.code in KEYS:
                     led = KEYS[ev.code]
                     hits.append((led, time.time()))
+                    count += 1
+                    seq = (seq + [(led, time.time(), count)])[-12:]
                     heat[led] = min(1, heat.get(led, 0) + 0.15)
         now = time.time()
         hits = [h for h in hits if now - h[1] < 1.2]
@@ -76,6 +79,22 @@ try:
         elif mode == "hiz":  # yazma hızı: mavi sakin, kırmızı coşmuş
             speed = min(1, len(hits) / 9)
             colors = {k: rgb(0.6 * (1 - speed), 0.25 + 0.75 * speed, 1) for k in ALL}
+        elif mode == "sira":  # son 12 tuş yanık kalır, eskiler söner
+            for i, (l, t, n) in enumerate(seq):
+                colors[l] = rgb(0.5 + n / 30, (i + 13 - len(seq)) / 12, 1)
+        elif mode == "boya":  # her basışta sıradaki renk, 6 sn kalır
+            for l, t, n in seq:
+                if now - t < 6:
+                    colors[l] = rgb(n * 0.09, min(1, (6 - (now - t)) / 2), 1)
+        elif mode == "yol":  # basış sırasına göre tuştan tuşa ışık koşar
+            for (l1, _, _), (l2, t, n) in zip(seq, seq[1:]):
+                x1, y1, x2, y2 = l1 // 8, l1 % 8, l2 // 8, l2 % 8
+                steps = max(abs(x2 - x1), abs(y2 - y1), 1)
+                for i in range(steps + 1):
+                    age = now - t - 0.25 * i / steps
+                    if 0 <= age < 0.8:
+                        k = round(x1 + (x2 - x1) * i / steps) * 8 + round(y1 + (y2 - y1) * i / steps)
+                        colors[k] = rgb(n * 0.07, 1 - age / 0.8, 1)
         else:  # ısı haritası: çok kullanılan tuş kızarır
             for led, h in heat.items():
                 colors[led] = rgb(0.65 * (1 - h), min(1, h * 3), 1)

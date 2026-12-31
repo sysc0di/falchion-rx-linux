@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Hazır temalar (Omni alıcı): python3 temalar.py <tema>
 ambient_omni.py ve tuslar.py ile aynı klasörde dursun."""
-import colorsys, math, os, random, subprocess, sys, tempfile, threading, time
+import atexit, colorsys, math, os, random, subprocess, sys, tempfile, threading, time
 from pathlib import Path
 import ambient_omni as a
 from tuslar import ALL, paint
@@ -37,6 +37,7 @@ channels = mono
 def listen():
     with tempfile.NamedTemporaryFile("w", suffix=".cava", delete=False) as f:
         f.write(CAVA)
+    atexit.register(os.unlink, f.name)
     cava = subprocess.Popen(["cava", "-p", f.name], stdout=subprocess.PIPE, text=True)
 
     def read():
@@ -270,6 +271,26 @@ def theme(name, t):
     elif name == "odak":  # loş turuncu zemin, WASD ve oklar belirgin
         c = {k: (90, 30, 0) for k in ALL}
         c.update({k: (255, 140, 0) for k in [W, A, S, D, ESC] + ARROWS})
+    elif name == "spektrum":  # ortadan iki yana aynalı gökkuşağı
+        c = {}
+        for k in ALL:
+            d, r = abs(k // 8 - 7), k % 8
+            c[k] = hsv(d / 9) if levels[min(15, d * 2)] * 5 > 5 - r + 0.2 else (0, 0, 0)
+    elif name == "sesates":  # alevin boyu sese göre
+        c = {}
+        for k in ALL:
+            col, r = k // 8, k % 8
+            h = levels[col] * 5 + 0.4 * math.sin(t * 20 + col * 2)
+            c[k] = hsv((r - 1) * -0.03 + 0.13) if 5 - r < h else (0, 0, 0)
+    elif name == "bas":  # bas vurunca tüm klavye patlar
+        v = max(levels[:3]) ** 2
+        c = {k: hsv(t * 0.15, 1, v) for k in ALL}
+    elif name == "seshalka":  # ses yükseldikçe ortadan büyüyen halka
+        size = sum(levels) / 16 * 18
+        c = {}
+        for k in ALL:
+            d = math.hypot(k // 8 - 7, (k % 8 - 3) * 2)
+            c[k] = hsv(0.55 + d / 25) if d < size else (0, 0, 0)
     elif name == "yildiz":  # lacivertte parlayan yıldızlar
         c = {k: (255, 255, 255) if (k * 37 + int(t * 3) * 11) % 41 == 0 else (0, 0, 0) for k in ALL}
     elif name == "kapat":
@@ -278,23 +299,31 @@ def theme(name, t):
 
 
 THEMES = ("oyun", "gokkusagi", "ates", "buz", "cyber", "gunbatimi", "matrix", "nefes", "yildiz",
-          "aurora", "okyanus", "lav", "synthwave", "catppuccin", "dracula", "nord", "gruvbox", "plazma", "tarayici", "dalga", "meteor", "kalp", "tokyo", "sakura", "galaksi", "toksik", "buzates", "pacman", "yilan", "ekolayzir", "simsek", "kar", "saat", "yagmur", "havaifisek", "lavlambasi", "mum", "neondalga", "baloncuk", "seftali", "nane", "baykus", "tropik", "askim", "amber", "kizil", "somine", "odak", "kapat")
+          "aurora", "okyanus", "lav", "synthwave", "catppuccin", "dracula", "nord", "gruvbox", "plazma", "tarayici", "dalga", "meteor", "kalp", "tokyo", "sakura", "galaksi", "toksik", "buzates", "pacman", "yilan", "ekolayzir", "simsek", "kar", "saat", "yagmur", "havaifisek", "lavlambasi", "mum", "neondalga", "baloncuk", "seftali", "nane", "baykus", "tropik", "askim", "amber", "kizil", "somine", "odak", "spektrum", "sesates", "bas", "seshalka", "kapat")
 name = sys.argv[1] if len(sys.argv) == 2 else ""
 if name not in THEMES:
     sys.exit(__doc__)
 fd = os.open(a.discover(), os.O_RDWR | os.O_NONBLOCK)
 try:
-    if name in ("ekolayzir", "synthwave"):
+    if name in ("ekolayzir", "synthwave", "spektrum", "sesates", "bas", "seshalka"):
         listen()
     while True:
-        level = 1.0 if name in ("ekolayzir", "synthwave", "kapat") else brightness()
+        level = brightness()
         colors = theme(name, time.time() * SPEED)
-        if name not in ("amber", "kizil", "somine", "odak"):  # pastel mavi ekler
+        if name not in ("amber", "kizil", "somine", "odak", "mum"):  # pastel mavi ekler
             colors = pastel(colors)
         if SLEEPING.exists():
             level = 0
-        paint(fd, {k: tuple(int(x * level) for x in v) for k, v in colors.items()})
-        time.sleep(0.02 if name in ("ekolayzir", "synthwave") else 0.08 if name in ("gokkusagi", "matrix", "nefes", "yildiz", "aurora", "okyanus", "lav", "synthwave", "plazma", "tarayici", "dalga", "meteor", "kalp", "tokyo", "sakura", "galaksi", "toksik", "buzates", "ates", "yagmur", "havaifisek", "lavlambasi", "mum", "neondalga", "baloncuk", "seftali", "nane", "baykus", "tropik", "askim", "pacman", "yilan", "ekolayzir", "simsek", "kar") else 0.5)
+        try:
+            paint(fd, {k: tuple(int(x * level) for x in v) for k, v in colors.items()})
+        except OSError:  # alıcı çıkarıldıysa geri gelmesini bekle
+            time.sleep(2)
+            try:
+                os.close(fd)
+                fd = os.open(a.discover(), os.O_RDWR | os.O_NONBLOCK)
+            except (OSError, SystemExit):
+                pass
+        time.sleep(0.02 if name in ("ekolayzir", "synthwave", "spektrum", "sesates", "bas", "seshalka") else 0.08 if name in ("gokkusagi", "matrix", "nefes", "yildiz", "aurora", "okyanus", "lav", "synthwave", "plazma", "tarayici", "dalga", "meteor", "kalp", "tokyo", "sakura", "galaksi", "toksik", "buzates", "ates", "yagmur", "havaifisek", "lavlambasi", "mum", "neondalga", "baloncuk", "seftali", "nane", "baykus", "tropik", "askim", "pacman", "yilan", "ekolayzir", "simsek", "kar") else 0.5)
 except KeyboardInterrupt:
     pass
 finally:
