@@ -221,14 +221,12 @@ def ikonlar(card, key, options, renk=False):
     card.pack_start(flow, False, False, 0)
 
 
-c = kart("YÖN", 0)
-ikonlar(c, "yon", [("sag", "→", "Soldan sağa"), ("sol", "←", "Sağdan sola"), ("asagi", "↓", "Yukarıdan aşağı"),
-                   ("yukari", "↑", "Aşağıdan yukarı"), ("capraz", "↘", "Çapraz"), ("capraz2", "↗", "Ters çapraz")])
-c = kart("KLAVYE  /  ÜST ŞERİT", 0)
-ikonlar(c, "klavye", [("acik", "\uf11c", "Tuşlar açık"), ("kapali", "\uf011", "Tuşlar kapalı")])
-ikonlar(c, "serit", [("takip", "\uf0c1", "Şerit tuşları takip eder"), ("ses", "\uf001", "Şerit ses çubuğu olur"),
-                     ("kapali", "\uf070", "Şerit kapalı")])
-c = kart("TEMA RENGİ", 0)
+TUM = [("sag", "→", "Sağa"), ("sol", "←", "Sola"), ("asagi", "↓", "Aşağı"), ("yukari", "↑", "Yukarı")]
+yon_kart = kart("AKIŞ YÖNÜ", 0)
+ikonlar(yon_kart, "yon", TUM + [("capraz", "↘", "Çapraz"), ("capraz2", "↗", "Ters çapraz")])
+gyon_kart = kart("ÇUBUK YÖNÜ", 0)
+ikonlar(gyon_kart, "gyon", TUM)
+c = renk_kart = kart("TEMA RENGİ", 0)
 ikonlar(c, "mod", [("tema", "\uf53f", "Temanın kendi rengi"), ("tek", "\uf043", "Renk 1"),
                    ("gecis", "\uf042", "Renk 1 → 2"), ("gokkusagi", "\uf1fc", "Gökkuşağı")])
 ozel_renk = Gtk.Box(spacing=8)
@@ -262,8 +260,39 @@ go.get_style_context().add_class("ikon")
 go.set_size_request(90, -1)
 go.connect("clicked", lambda _: run("tema", "gorsel"))
 sutun[0].pack_start(go, False, False, 0)
+bilgi = Gtk.Label(margin_top=8)
+sayfa = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+sayfa.pack_start(bilgi, False, False, 0)
+sayfa.pack_start(ince, False, False, 0)
+ses_kartlari = [w for w in sutun[1].get_children()] + [sutun[0].get_children()[-2], go]
+for w in ses_kartlari + [yon_kart, gyon_kart, renk_kart]:
+    w.show_all()
+    w.set_no_show_all(True)
+
+
+def guncelle():  # sadece seçili temada işe yarayan ayarları göster
+    try:
+        tema = (DIR / "son").read_text().strip()
+    except OSError:
+        tema = ""
+    gorsel = tema == "gorsel"
+    for w in ses_kartlari:
+        w.set_visible(gorsel)
+    go.set_visible(not gorsel)
+    yon_kart.set_visible(tema in ayar.YONLU)
+    gyon_kart.set_visible(gorsel and ayar.oku()["stil"] == "cubuk")
+    renk_kart.set_visible(bool(tema) and tema not in ("gorsel", "ozel", "saat", "kapat"))
+    text = f"Seçili tema: {AD.get(tema, 'yok')}"
+    if not gorsel:
+        text += "\nSes ayarları için aşağıdaki ▶ ile görselleştiriciyi başlat"
+    bilgi.set_text(text)
+    return True
+
+
+guncelle()
+GLib.timeout_add(500, guncelle)
 scroller = Gtk.ScrolledWindow()
-scroller.add(ince)
+scroller.add(sayfa)
 stack.add_titled(scroller, "ince", "\uf1de  İnce Ayar")
 
 box.pack_start(tabs, False, False, 0)

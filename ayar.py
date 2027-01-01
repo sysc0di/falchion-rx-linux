@@ -6,7 +6,7 @@ FILE = Path(__file__).resolve().with_name("ayar.json")
 DEFAULT = {"hiz": 1.0, "ton": 0, "doygunluk": 1.0,
            "mod": "tema", "renk1": "ff3ca0", "renk2": "00c8ff", "ters": False,
            "stil": "cubuk", "on": "gokkusagi", "arka": "siyah", "arka_isik": 0.15,
-           "genlik": 1.0, "sonum": 0.7, "ortalama": 1, "renk3": "101050", "yon": "sag", "klavye": "acik", "serit": "takip"}
+           "genlik": 1.0, "sonum": 0.7, "ortalama": 1, "renk3": "101050", "yon": "sag", "klavye": "acik", "serit": "takip", "gyon": "yukari"}
 
 
 def oku():
@@ -39,20 +39,20 @@ def palet(mod, x, a):
     return tuple(int(p + (q - p) * x) for p, q in zip(one, two))
 
 
+YONLU = ("gokkusagi", "tokyo", "tropik", "neondalga", "aurora", "nane", "seftali", "gunbatimi")
+
+
 def kaynak(yon, col, r):
-    """Yöne göre bu tuşun rengini hangi tuştan alacağı."""
-    if yon == "sol":
-        return (14 - col) * 8 + r
-    if yon in ("asagi", "yukari"):
-        x = r - 1 if yon == "asagi" else 5 - r
-        return max(0, min(4, x)) * 3 * 8 + 3
-    x = r - 1 if yon == "capraz" else 5 - r
-    return (col + x * 3) % 15 * 8 + r
+    """Yöne göre bu tuşun rengini hangi sütundan alacağı (satır aynı kalır)."""
+    dikey = (r - 1) * 3.5
+    x = {"sag": col, "sol": 14 - col, "asagi": dikey, "yukari": 14 - dikey,
+         "capraz": (col + dikey) / 2, "capraz2": (col + 14 - dikey) / 2}.get(yon, col)
+    return max(0, min(14, round(x))) * 8 + r
 
 
-def uygula(colors, boyama=True):
+def uygula(colors, boyama=True, ad=None):
     a = oku()
-    if boyama and a["yon"] != "sag":
+    if ad in YONLU:
         colors = {k: colors.get(kaynak(a["yon"], min(14, k // 8), k % 8), v) for k, v in colors.items()}
     if boyama and a["mod"] != "tema":  # temanın parlaklık desenini seçilen renklerle boya
         colors = {k: tuple(int(x * max(v) / 255) for x in palet(a["mod"], k // 8 / 14, a)) for k, v in colors.items()}

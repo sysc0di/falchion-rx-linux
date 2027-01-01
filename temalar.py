@@ -333,7 +333,13 @@ def theme(name, t):
         for k in ALL:
             col, r = k // 8, k % 8
             if a["stil"] == "cubuk":
-                power = 1 if smooth[col] * 5 > 5 - r + 0.2 else 0
+                y = a["gyon"]
+                if y in ("sag", "sol"):  # yatay çubuklar: her sıra bir frekans bandı
+                    x = col if y == "sag" else 14 - col
+                    power = 1 if smooth[(5 - r) * 3] * 15 > x + 0.2 else 0
+                else:
+                    level = 5 - r if y == "yukari" else r - 1
+                    power = 1 if smooth[col] * 5 > level + 0.2 else 0
             elif a["stil"] == "bar":
                 power = 1 if max(smooth[:3]) * 15 > col else 0
             elif a["stil"] == "ayna":  # ortadan iki yana
@@ -347,6 +353,12 @@ def theme(name, t):
             elif a["stil"] == "halka":
                 d = math.hypot(col - 7, (r - 3) * 2)
                 power = 1 if abs(d - max(smooth[:4]) * 8) < 1.2 and max(smooth[:4]) > 0.05 else 0
+            elif a["stil"] == "yanlar":
+                power = 1 if min(col, 14 - col) < smooth[r * 2] * 8 else 0
+            elif a["stil"] == "dolgu":
+                power = 1 if sum(smooth) / 16 * 12 > 5 - r + 0.2 else 0
+            elif a["stil"] == "parilti":
+                power = 1 if random.random() < smooth[col] * 0.35 else 0
             else:  # tek renk: bas gücü
                 power = max(smooth[:3])
             fg = ayar.palet(a["on"], col / 14, a)
@@ -379,7 +391,7 @@ try:
             colors = pastel(colors)
         if SLEEPING.exists():
             level = 0
-        colors = ayar.uygula(colors, boyama=name != "gorsel")
+        colors = ayar.uygula(colors, boyama=name not in ("gorsel", "ozel", "saat"), ad=name)
         try:
             paint(fd, {k: tuple(int(x * level) for x in v) for k, v in colors.items()})
         except OSError:  # alıcı çıkarıldıysa geri gelmesini bekle
