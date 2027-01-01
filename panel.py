@@ -16,18 +16,39 @@ AD = dict(zip(ids, names))
 AD.update(re.findall(r'ad\[(\w+)\]="\S+\s+([^"]+)"', menu))
 GRUP = [g.split() for g in re.findall(r'"([a-z ]+)"', re.search(r"grup=\((.*?)\)\n\n", menu, re.S)[1])]
 KAT = ["Tepkili", "Gece", "Ses ve Ekran", "Hareketli", "Sakin"]
+IKON = dict(zip(KAT, ""))
 
-CSS = b"""
+CSS = """
+* { font-family: "Inter", "Noto Sans", "Symbols Nerd Font"; }
 window, stack, scrolledwindow, viewport, flowbox { background: #1e1e2e; color: #cdd6f4; }
 button { background: #313244; color: #cdd6f4; border: none; box-shadow: none; text-shadow: none;
          border-radius: 12px; padding: 12px; }
 button:hover, button:checked { background: #b4befe; color: #11111b; }
 scale highlight { background: #b4befe; }
 stackswitcher { background: #181825; border-radius: 99px; padding: 5px; }
-stackswitcher button { background: transparent; border-radius: 99px; padding: 8px 16px; margin: 0 2px; }
+stackswitcher button { background: transparent; border-radius: 99px; padding: 8px 12px; margin: 0 2px; }
 stackswitcher button:hover { background: #313244; color: #cdd6f4; }
 stackswitcher button:checked { background: #b4befe; color: #11111b; font-weight: bold; }
 .tus { padding: 10px 2px; border-radius: 8px; }
+.ikon { padding: 7px 4px; min-width: 40px; font-size: 16px; }
+.nokta { min-width: 24px; min-height: 24px; padding: 0; border-radius: 99px; border: 2px solid transparent; }
+.nokta:checked { border: 2px solid #ffffff; }
+.kart flowboxchild { padding: 0; }
+.kart { background: #181825; border-radius: 16px; padding: 16px 18px; }
+.kart box { background: transparent; }
+.baslik { color: #b4befe; font-weight: bold; font-size: 13px; }
+combobox button { padding: 6px 12px; border-radius: 10px; }
+combobox button:hover { background: #45475a; color: #cdd6f4; }
+combobox arrow { color: #b4befe; }
+menu, menuitem { background: #313244; color: #cdd6f4; }
+menuitem:hover { background: #b4befe; color: #11111b; }
+scale trough { background: #313244; border: none; border-radius: 99px; min-height: 6px; }
+scale highlight { border-radius: 99px; }
+scale slider { background: #cdd6f4; border: none; box-shadow: none; border-radius: 99px; min-width: 16px; min-height: 16px; }
+switch { background: #313244; border: none; border-radius: 99px; }
+switch:checked { background: #b4befe; }
+switch slider { background: #cdd6f4; border: none; border-radius: 99px; }
+colorbutton button { padding: 4px; }
 """
 
 
@@ -37,6 +58,7 @@ def run(*args):
 
 def kaydirici(box, ad, lo, hi, step, value, changed):
     row = Gtk.Box(spacing=12)
+    row.set_margin_top(0)
     label = Gtk.Label(label=ad, xalign=0)
     label.set_size_request(100, -1)
     s = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, lo, hi, step)
@@ -54,11 +76,11 @@ def kaydet(key, value):
 
 GLib.set_prgname("falchion-panel")
 css = Gtk.CssProvider()
-css.load_from_data(CSS)
+css.load_from_data(CSS.encode())
 Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), css, 600)
 
 win = Gtk.Window(title="Falchion RX")
-win.set_default_size(720, 620)
+win.set_resizable(False)  # sabit boyut: Hyprland yüzen pencere açar
 win.connect("destroy", Gtk.main_quit)
 box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10, margin=18)
 win.add(box)
@@ -75,17 +97,17 @@ for title, group in zip(KAT, GRUP):
         flow.add(b)
     scroll = Gtk.ScrolledWindow()
     scroll.add(flow)
-    stack.add_titled(scroll, title, title)
+    stack.add_titled(scroll, title, IKON[title] + "  " + title)
 tabs.get_style_context().remove_class("linked")
 
 # --- Özel sekmesi: renk seç, tuşa tıkla ---
 OZEL = DIR / "ozel.json"
 SATIR = [  # (etiket, genişlik: çeyrek tuş)
-    "Esc:4 1:4 2:4 3:4 4:4 5:4 6:4 7:4 8:4 9:4 0:4 -:4 =:4 ⌫:8 Ins:4",
-    "Tab:6 Q:4 W:4 E:4 R:4 T:4 Y:4 U:4 I:4 O:4 P:4 [:4 ]:4 \\:6 Del:4",
-    "Caps:7 A:4 S:4 D:4 F:4 G:4 H:4 J:4 K:4 L:4 ;:4 ':4 _ Enter:9 PgUp:4",
-    "Shift:9 _ Z:4 X:4 C:4 V:4 B:4 N:4 M:4 ,:4 .:4 /:4 Shift:7 ↑:4 PgDn:4",
-    "Ctrl:5 Win:5 Alt:5 _ _ _ Boşluk:25 _ _ _ AltGr:6 Fn:6 ←:4 ↓:4 →:4",
+    'Esc:4 1:4 2:4 3:4 4:4 5:4 6:4 7:4 8:4 9:4 0:4 *:4 -:4 ⌫:8 Ins:4',
+    'Tab:6 Q:4 W:4 E:4 R:4 T:4 Y:4 U:4 I:4 O:4 P:4 Ğ:4 Ü:4 ⏎:6 Del:4',
+    'Caps:7 A:4 S:4 D:4 F:4 G:4 H:4 J:4 K:4 L:4 Ş:4 İ:4 ,:4 Enter:5 PgUp:4',
+    'Shift:5 <>:4 Z:4 X:4 C:4 V:4 B:4 N:4 M:4 Ö:4 Ç:4 .:4 Shift:7 ↑:4 PgDn:4',
+    'Ctrl:5 Win:5 Alt:5 _ _ _ Boşluk:25 _ _ _ AltGr:6 Fn:6 ←:4 ↓:4 →:4',
 ]
 try:
     ozel = json.loads(OZEL.read_text())
@@ -122,7 +144,9 @@ def secili():
     return "".join(f"{int(x * 255):02x}" for x in (c.red, c.green, c.blue))
 
 
-grid = Gtk.Grid(column_homogeneous=True, column_spacing=1, row_spacing=4)
+grid = Gtk.Grid(column_homogeneous=True, column_spacing=1, row_spacing=4,
+                halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER, margin_top=24)
+grid.set_size_request(640, -1)
 for row, line in enumerate(SATIR):
     x = 0
     for col, item in enumerate(line.split()):
@@ -140,94 +164,138 @@ for row, line in enumerate(SATIR):
         x += int(width)
         goster(led)
 
-for label, action in [("Tümünü boya", lambda _: boya(keys, secili())),
-                      ("Temizle", lambda _: boya(keys, None)),
-                      ("Klavyeye uygula", lambda _: run("tema", "ozel"))]:
-    b = Gtk.Button(label=label)
+for label, tip, action in [("", "Tümünü boya", lambda _: boya(keys, secili())),
+                      ("", "Temizle", lambda _: boya(keys, None)),
+                      ("", "Klavyeye uygula", lambda _: run("tema", "ozel"))]:
+    b = Gtk.Button(label=label, tooltip_text=tip)
     b.connect("clicked", action)
     tools.pack_start(b, False, False, 0)
 tools.pack_start(picker, False, False, 0)
 tools.reorder_child(picker, 0)
 page.pack_start(tools, False, False, 0)
 page.pack_start(grid, False, False, 0)
-stack.add_titled(page, "ozel", "Özel")
+stack.add_titled(page, "ozel", "  Özel")
 
 # --- İnce ayar sekmesi ---
-ince = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, margin_top=8)
 v = ayar.oku()
-RENK = [("siyah", "Siyah"), ("beyaz", "Beyaz"), ("kirmizi", "Kırmızı"), ("yesil", "Yeşil"), ("mavi", "Mavi"),
-        ("mor", "Mor"), ("gokkusagi", "Gökkuşağı"), ("tek", "Renk 1"), ("gecis", "Renk 1 → 2")]
+ince = Gtk.Box(spacing=12, homogeneous=True, margin_top=8)
+sutun = [Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12) for _ in range(2)]
+for col in sutun:
+    ince.pack_start(col, True, True, 0)
 
 
 def yaz(key, value):
     ayar.FILE.write_text(json.dumps({**ayar.oku(), key: value}))
 
 
-def satir(title, widget):
-    row = Gtk.Box(spacing=12)
-    label = Gtk.Label(label=title, xalign=0)
-    label.set_size_request(170, -1)
-    row.pack_start(label, False, False, 0)
-    row.pack_start(widget, True, True, 0)
-    ince.pack_start(row, False, False, 0)
+def kart(title, col):
+    card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+    card.get_style_context().add_class("kart")
+    head = Gtk.Label(label=title, xalign=0)
+    head.get_style_context().add_class("baslik")
+    card.pack_start(head, False, False, 0)
+    sutun[col].pack_start(card, False, False, 0)
+    return card
 
 
-def secim(title, key, options):
-    combo = Gtk.ComboBoxText()
-    for ident, text in options:
-        combo.append(ident, text)
-    combo.set_active_id(v[key])
-    combo.connect("changed", lambda w: yaz(key, w.get_active_id()))
-    satir(title, combo)
+def ikonlar(card, key, options, renk=False):
+    """(kimlik, ikon, ipucu) listesinden tek seçimli buton ızgarası."""
+    flow = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, max_children_per_line=8 if renk else 6,
+                       min_children_per_line=8 if renk else 6, column_spacing=4, row_spacing=4)
+    first = None
+    for ident, icon, tip in options:
+        b = Gtk.RadioButton.new_from_widget(first)
+        first = first or b
+        b.set_mode(False)
+        b.set_label(icon)
+        b.set_tooltip_text(tip)
+        b.get_style_context().add_class("nokta" if renk else "ikon")
+        if renk:
+            colors = ayar.GECIS.get(ident) or ["%02x%02x%02x" % ayar.SABIT.get(ident, (80, 80, 100))] * 2
+            p = Gtk.CssProvider()
+            p.load_from_data(f"button {{ background-image: linear-gradient(135deg, #{colors[0]}, #{colors[1]}); }}".encode())
+            b.get_style_context().add_provider(p, 700)
+        b.set_active(v[key] == ident)
+        b.connect("toggled", lambda w, i=ident: w.get_active() and yaz(key, i))
+        flow.add(b)
+    card.pack_start(flow, False, False, 0)
 
 
-secim("Tema renk modu", "mod", [("tema", "Temanın kendi rengi"), ("tek", "Renk 1"), ("gecis", "Renk 1 → 2"),
-                                ("gokkusagi", "Gökkuşağı")])
-for title, key in [("Renk 1", "renk1"), ("Renk 2", "renk2")]:
-    btn = Gtk.ColorButton()
+c = kart("YÖN", 0)
+ikonlar(c, "yon", [("sag", "→", "Soldan sağa"), ("sol", "←", "Sağdan sola"), ("asagi", "↓", "Yukarıdan aşağı"),
+                   ("yukari", "↑", "Aşağıdan yukarı"), ("capraz", "↘", "Çapraz"), ("capraz2", "↗", "Ters çapraz")])
+c = kart("KLAVYE  /  ÜST ŞERİT", 0)
+ikonlar(c, "klavye", [("acik", "\uf11c", "Tuşlar açık"), ("kapali", "\uf011", "Tuşlar kapalı")])
+ikonlar(c, "serit", [("takip", "\uf0c1", "Şerit tuşları takip eder"), ("ses", "\uf001", "Şerit ses çubuğu olur"),
+                     ("kapali", "\uf070", "Şerit kapalı")])
+c = kart("TEMA RENGİ", 0)
+ikonlar(c, "mod", [("tema", "\uf53f", "Temanın kendi rengi"), ("tek", "\uf043", "Renk 1"),
+                   ("gecis", "\uf042", "Renk 1 → 2"), ("gokkusagi", "\uf1fc", "Gökkuşağı")])
+ozel_renk = Gtk.Box(spacing=8)
+for key, tip in [("renk1", "Renk 1"), ("renk2", "Renk 2"), ("renk3", "Arka özel renk")]:
+    btn = Gtk.ColorButton(tooltip_text=tip)
     rgba = Gdk.RGBA()
     rgba.parse("#" + v[key])
     btn.set_rgba(rgba)
     btn.connect("color-set", lambda w, k=key: yaz(k, "".join(
         f"{int(x * 255):02x}" for x in (w.get_rgba().red, w.get_rgba().green, w.get_rgba().blue))))
-    satir(title, btn)
-flip = Gtk.Switch(active=v["ters"], halign=Gtk.Align.START)
-flip.connect("notify::active", lambda w, _: yaz("ters", w.get_active()))
-satir("Yönü ters çevir", flip)
-secim("Görselleştirici stili", "stil", [("cubuk", "Spektrum çubukları"), ("bar", "Bas çubuğu"), ("tek", "Tek renk")])
-secim("Ön plan", "on", RENK)
-secim("Arka plan", "arka", RENK)
-for title, key, lo, hi, step in [("Arka plan parlaklığı", "arka_isik", 0, 1, 0.05), ("Ses hassasiyeti", "genlik", 0.2, 4, 0.1),
-                                 ("Sönme (yumuşaklık)", "sonum", 0, 0.95, 0.05), ("Ortalama", "ortalama", 1, 5, 1)]:
-    kaydirici(ince, title, lo, hi, step, v[key], lambda val, k=key: yaz(k, round(val, 2)))
-go = Gtk.Button(label="Görselleştiriciyi başlat")
+    ozel_renk.pack_start(btn, True, True, 0)
+c.pack_start(ozel_renk, False, False, 0)
+
+c = kart("SES GÖRSELİ", 1)
+ikonlar(c, "stil", [("cubuk", "▮▮", "Spektrum"), ("ayna", "◫", "Aynalı"), ("orta", "↕", "Ortadan açılan"),
+                    ("tavan", "▼", "Tavandan sarkan"), ("nokta", "∴", "Tepe noktaları"), ("halka", "◎", "Halka"),
+                    ("bar", "▬", "Bas çubuğu"), ("tek", "●", "Tek renk"), ("yanlar", "⇥⇤", "Yanlardan içeri"),
+                    ("dolgu", "▤", "Ses dolgusu"), ("parilti", "✦", "Parıltı")])
+RENK = [(k, "", k.capitalize()) for k in [*ayar.SABIT, *ayar.GECIS, "gokkusagi", "tek", "gecis"]]
+for title, key, extra in [("ÖN PLAN", "on", []), ("ARKA PLAN", "arka", [("arkarenk", "\uf1fc", "Özel renk")])]:
+    ikonlar(kart(title, 1), key, RENK + extra, renk=True)
+c = kart("SES TEPKİSİ", 0)
+for title, key, lo, hi, step in [("\uf185", "arka_isik", 0, 1, 0.05), ("\uf028", "genlik", 0.2, 4, 0.1),
+                                 ("\uf017", "sonum", 0, 0.95, 0.05), ("\uf1de", "ortalama", 1, 5, 1)]:
+    s = kaydirici(c, title, lo, hi, step, v[key], lambda val, k=key: yaz(k, round(val, 2)))
+    s.set_tooltip_text({"arka_isik": "Arka plan parlaklığı", "genlik": "Hassasiyet",
+                        "sonum": "Sönme", "ortalama": "Ortalama"}[key])
+    s.get_parent().get_children()[0].set_size_request(24, -1)
+go = Gtk.Button(label="\uf04b", halign=Gtk.Align.CENTER, tooltip_text="Görselleştiriciyi başlat")
+go.get_style_context().add_class("ikon")
+go.set_size_request(90, -1)
 go.connect("clicked", lambda _: run("tema", "gorsel"))
-ince.pack_start(go, False, False, 4)
+sutun[0].pack_start(go, False, False, 0)
 scroller = Gtk.ScrolledWindow()
 scroller.add(ince)
-stack.add_titled(scroller, "ince", "İnce Ayar")
+stack.add_titled(scroller, "ince", "\uf1de  İnce Ayar")
 
 box.pack_start(tabs, False, False, 0)
-box.pack_start(stack, True, True, 0)
+stack.set_size_request(760, 440)
+box.pack_start(stack, False, False, 0)
 
 a = ayar.oku()
 try:
     bright = int((DIR / "parlaklik").read_text())
 except (OSError, ValueError):
     bright = 100
+alt = Gtk.Grid(column_spacing=28, row_spacing=4, column_homogeneous=True, halign=Gtk.Align.CENTER)
+alt.get_style_context().add_class("kart")
+hucre = [Gtk.Box(orientation=Gtk.Orientation.VERTICAL) for _ in range(4)]
+for n, h in enumerate(hucre):
+    h.set_size_request(330, -1)
+    alt.attach(h, n % 2, n // 2, 1, 1)
+box.pack_start(alt, False, False, 0)
 sliders = [
-    kaydirici(box, "Parlaklık", 5, 100, 1, bright, lambda v: (DIR / "parlaklik").write_text(str(int(v)))),
-    kaydirici(box, "Hız", 0.2, 3, 0.1, a["hiz"], lambda v: kaydet("hiz", v)),
-    kaydirici(box, "Renk tonu", -180, 180, 5, a["ton"], lambda v: kaydet("ton", v)),
-    kaydirici(box, "Doygunluk", 0, 2, 0.05, a["doygunluk"], lambda v: kaydet("doygunluk", v)),
+    kaydirici(hucre[0], "Parlaklık", 5, 100, 1, bright, lambda v: (DIR / "parlaklik").write_text(str(int(v)))),
+    kaydirici(hucre[1], "Hız", 0.2, 3, 0.1, a["hiz"], lambda v: kaydet("hiz", v)),
+    kaydirici(hucre[2], "Renk tonu", -180, 180, 5, a["ton"], lambda v: kaydet("ton", v)),
+    kaydirici(hucre[3], "Doygunluk", 0, 2, 0.05, a["doygunluk"], lambda v: kaydet("doygunluk", v)),
 ]
 
-bottom = Gtk.Box(spacing=8, homogeneous=True)
-for label, action in [("Renk ve hızı sıfırla", lambda _: [s.set_value(v) for s, v in zip(sliders[1:], (1, 0, 1))]),
-                      ("Işıkları kapat", lambda _: run("tema", "kapat"))]:
-    b = Gtk.Button(label=label)
+bottom = Gtk.Box(spacing=8, homogeneous=True, halign=Gtk.Align.CENTER)
+for label, tip, action in [("", "Renk ve hızı sıfırla", lambda _: [s.set_value(v) for s, v in zip(sliders[1:], (1, 0, 1))]),
+                      ("", "Işıkları kapat", lambda _: run("tema", "kapat"))]:
+    b = Gtk.Button(label=label, tooltip_text=tip)
     b.connect("clicked", action)
-    bottom.pack_start(b, True, True, 0)
+    b.set_size_request(90, -1)
+    bottom.pack_start(b, False, False, 0)
 box.pack_start(bottom, False, False, 0)
 win.show_all()
 Gtk.main()

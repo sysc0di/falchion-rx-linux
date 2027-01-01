@@ -13,7 +13,9 @@ MAP = Path(__file__).resolve().parent / "tus_haritasi.json"
 ALL = [c * 8 + r for c in range(a.COLS) for r in range(6)]
 
 
-def paint(fd, colors):
+def paint(fd, colors, serit=True):
+    if serit:  # üst şerit (0. sıra) altındaki tuşun rengini alır
+        colors = {**colors, **{c * 8: colors.get(c * 8 + 1, (0, 0, 0)) for c in range(a.COLS)}}
     leds = [(led, *colors.get(led, (0, 0, 0))) for led in ALL]
     for i in range(0, len(leds), 14):
         batch = leds[i:i + 14]
@@ -37,7 +39,7 @@ def main():
         if args == ["bul"]:
             print("Yanan tuşun adını yaz + Enter. Yanan yoksa boş Enter. Çıkmak için q.")
             for led in ALL:
-                paint(fd, {led: (255, 255, 255)})
+                paint(fd, {led: (255, 255, 255)}, serit=False)
                 name = input(f"LED {led}: ").strip().lower()
                 if name == "q":
                     break

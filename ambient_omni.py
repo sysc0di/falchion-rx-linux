@@ -47,6 +47,7 @@ def grid(args):
 
 
 def send(fd, colors):
+    colors = {**colors, **{k - 1: v for k, v in colors.items() if k % 8 == 1}}  # üst şerit
     leds = [(led, *(round(c) for c in rgb)) for led, rgb in colors.items()]
     for i in range(0, len(leds), 14):
         batch = leds[i:i + 14]

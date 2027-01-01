@@ -336,6 +336,17 @@ def theme(name, t):
                 power = 1 if smooth[col] * 5 > 5 - r + 0.2 else 0
             elif a["stil"] == "bar":
                 power = 1 if max(smooth[:3]) * 15 > col else 0
+            elif a["stil"] == "ayna":  # ortadan iki yana
+                power = 1 if smooth[min(15, abs(col - 7) * 2)] * 5 > 5 - r + 0.2 else 0
+            elif a["stil"] == "orta":  # orta sıradan yukarı aşağı
+                power = 1 if smooth[col] * 3 > abs(r - 3) + 0.2 else 0
+            elif a["stil"] == "tavan":  # yukarıdan sarkan
+                power = 1 if smooth[col] * 5 > r - 1 + 0.2 else 0
+            elif a["stil"] == "nokta":  # sadece tepe noktaları
+                power = 1 if smooth[col] > 0.08 and r == 5 - min(4, int(smooth[col] * 5)) else 0
+            elif a["stil"] == "halka":
+                d = math.hypot(col - 7, (r - 3) * 2)
+                power = 1 if abs(d - max(smooth[:4]) * 8) < 1.2 and max(smooth[:4]) > 0.05 else 0
             else:  # tek renk: bas gücü
                 power = max(smooth[:3])
             fg = ayar.palet(a["on"], col / 14, a)
@@ -368,7 +379,7 @@ try:
             colors = pastel(colors)
         if SLEEPING.exists():
             level = 0
-        colors = ayar.uygula(colors)
+        colors = ayar.uygula(colors, boyama=name != "gorsel")
         try:
             paint(fd, {k: tuple(int(x * level) for x in v) for k, v in colors.items()})
         except OSError:  # alıcı çıkarıldıysa geri gelmesini bekle
